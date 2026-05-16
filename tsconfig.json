@@ -1,0 +1,12 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./core" },
+    { "path": "./parsers" },
+    { "path": "./lsp" },
+    { "path": "./llm" },
+    { "path": "./server" },
+    { "path": "./cli" },
+    { "path": "./ui" }
+  ]
+}

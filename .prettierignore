@@ -1,0 +1,7 @@
+**/dist/**
+**/node_modules/**
+**/.dora/**
+test-fixtures/**
+openspec/**
+pnpm-lock.yaml
+.claude/**

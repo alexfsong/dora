@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "baseUrl": ".",
+    "paths": {
+      "web-tree-sitter": ["./node_modules/web-tree-sitter/web-tree-sitter.d.ts"]
+    }
+  },
+  "include": ["src/**/*"]
+}

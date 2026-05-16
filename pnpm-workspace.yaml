@@ -1,0 +1,8 @@
+packages:
+  - "cli"
+  - "core"
+  - "server"
+  - "ui"
+  - "parsers"
+  - "lsp"
+  - "llm"
