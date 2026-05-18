@@ -19,7 +19,11 @@ interface OllamaChatResponse {
 
 export class OllamaError extends Error {
   readonly code = "DORA_LLM_OLLAMA";
-  constructor(message: string, public readonly status: number, public readonly body?: string) {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly body?: string
+  ) {
     super(message);
   }
 }
@@ -43,9 +47,10 @@ export function createOllamaProvider(options: OllamaOptions = {}): LLMProvider {
         ...(req.maxTokens ? { options: { num_predict: req.maxTokens } } : {}),
       };
       const controller = options.timeoutMs ? new AbortController() : undefined;
-      const timer = controller && options.timeoutMs
-        ? setTimeout(() => controller.abort(), options.timeoutMs)
-        : undefined;
+      const timer =
+        controller && options.timeoutMs
+          ? setTimeout(() => controller.abort(), options.timeoutMs)
+          : undefined;
       try {
         const resp = await fetchFn(`${baseUrl}/api/chat`, {
           method: "POST",
@@ -55,7 +60,11 @@ export function createOllamaProvider(options: OllamaOptions = {}): LLMProvider {
         });
         if (!resp.ok) {
           const text = await resp.text();
-          throw new OllamaError(`Ollama HTTP ${resp.status}: ${text.slice(0, 200)}`, resp.status, text);
+          throw new OllamaError(
+            `Ollama HTTP ${resp.status}: ${text.slice(0, 200)}`,
+            resp.status,
+            text
+          );
         }
         const data = (await resp.json()) as OllamaChatResponse;
         if (data.error) {

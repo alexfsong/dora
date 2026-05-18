@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OllamaError, createOllamaProvider } from "./ollama.js";
 
-function fakeFetch(
-  body: unknown,
-  status = 200
-): typeof fetch {
+function fakeFetch(body: unknown, status = 200): typeof fetch {
   return (async (_input: Parameters<typeof fetch>[0], _init?: RequestInit): Promise<Response> => {
     return new Response(JSON.stringify(body), {
       status,
@@ -16,16 +13,26 @@ function fakeFetch(
 describe("OllamaProvider", () => {
   it("posts chat messages and returns assistant content", async () => {
     const captured: { url?: string; body?: unknown } = {};
-    const fetchFn = (async (input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> => {
+    const fetchFn = (async (
+      input: Parameters<typeof fetch>[0],
+      init?: RequestInit
+    ): Promise<Response> => {
       captured.url = input.toString();
       captured.body = init?.body ? JSON.parse(init.body as string) : undefined;
       return new Response(
-        JSON.stringify({ message: { role: "assistant", content: "hello world\n" }, eval_count: 12 }),
+        JSON.stringify({
+          message: { role: "assistant", content: "hello world\n" },
+          eval_count: 12,
+        }),
         { status: 200, headers: { "content-type": "application/json" } }
       );
     }) as typeof fetch;
     const provider = createOllamaProvider({ fetchFn, modelId: "llama3.2" });
-    const out = await provider.complete({ system: "be terse", user: "say hi", modelId: "llama3.2" });
+    const out = await provider.complete({
+      system: "be terse",
+      user: "say hi",
+      modelId: "llama3.2",
+    });
     expect(out.text).toBe("hello world");
     expect(out.modelId).toBe("llama3.2");
     expect(out.tokensOut).toBe(12);
@@ -38,7 +45,10 @@ describe("OllamaProvider", () => {
 
   it("respects custom baseUrl", async () => {
     let url = "";
-    const fetchFn = (async (input: Parameters<typeof fetch>[0], _init?: RequestInit): Promise<Response> => {
+    const fetchFn = (async (
+      input: Parameters<typeof fetch>[0],
+      _init?: RequestInit
+    ): Promise<Response> => {
       url = input.toString();
       return new Response(JSON.stringify({ message: { content: "ok" } }), { status: 200 });
     }) as typeof fetch;
@@ -58,8 +68,8 @@ describe("OllamaProvider", () => {
     const provider = createOllamaProvider({
       fetchFn: fakeFetch({ error: "model not found" }, 200),
     });
-    await expect(
-      provider.complete({ system: "", user: "x", modelId: "ghost" })
-    ).rejects.toThrow(/model not found/);
+    await expect(provider.complete({ system: "", user: "x", modelId: "ghost" })).rejects.toThrow(
+      /model not found/
+    );
   });
 });

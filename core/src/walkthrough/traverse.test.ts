@@ -67,10 +67,7 @@ describe("traverse", () => {
 
   it("honors maxDepth", () => {
     // 1 -> 2 -> 3 -> 4
-    const g = buildGraph(
-      [1, 2, 3, 4],
-      [callEdge(1, 2), callEdge(2, 3), callEdge(3, 4)]
-    );
+    const g = buildGraph([1, 2, 3, 4], [callEdge(1, 2), callEdge(2, 3), callEdge(3, 4)]);
     const steps = traverse({
       callGraph: g,
       entryPointSymbolId: 1,

@@ -153,11 +153,10 @@ describe("narrate cache", () => {
         readFileText: () => sourceFile,
         cache: { db, stepOrSymbolId: "step-Y" },
       });
-      await narrate(
-        provider,
-        makeInput({ span: { ...span, text: span.text + "\n// touched" } }),
-        { readFileText: () => sourceFile, cache: { db, stepOrSymbolId: "step-Y" } }
-      );
+      await narrate(provider, makeInput({ span: { ...span, text: span.text + "\n// touched" } }), {
+        readFileText: () => sourceFile,
+        cache: { db, stepOrSymbolId: "step-Y" },
+      });
       expect(calls).toBe(2);
     } finally {
       close();

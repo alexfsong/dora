@@ -32,10 +32,7 @@ function approxBytes(req: CompletionRequest): number {
   return Buffer.byteLength(req.system, "utf8") + Buffer.byteLength(req.user, "utf8");
 }
 
-export function withPrivacyPreview(
-  provider: LLMProvider,
-  options: PrivacyOptions
-): LLMProvider {
+export function withPrivacyPreview(provider: LLMProvider, options: PrivacyOptions): LLMProvider {
   const session = options.sessionState ?? { promptedThisSession: false };
   return {
     id: provider.id,

@@ -1,12 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import { buildNodeNarrationPrompt, buildScopedChatPrompt, PROMPT_VERSION } from "./prompts.js";
-import { checkCitations, type CitationCheckOptions, type CitationCheckResult } from "./citations.js";
 import {
-  getNarration,
-  hashContent,
-  putNarration,
-  type NarrationCacheKey,
-} from "./cache.js";
+  checkCitations,
+  type CitationCheckOptions,
+  type CitationCheckResult,
+} from "./citations.js";
+import { getNarration, hashContent, putNarration, type NarrationCacheKey } from "./cache.js";
 import type { LLMProvider, PromptInput, SpanInput } from "./provider.js";
 
 export class MissingSpanError extends Error {
@@ -102,7 +101,10 @@ export async function narrate(
   const firstPrompt = buildNodeNarrationPrompt(input);
 
   if (opts.cache) {
-    const hit = getNarration(opts.cache.db, buildCacheKey(opts.cache, modelId, firstPrompt.version, input.span.text));
+    const hit = getNarration(
+      opts.cache.db,
+      buildCacheKey(opts.cache, modelId, firstPrompt.version, input.span.text)
+    );
     if (hit) {
       return {
         text: hit.narration,
@@ -126,7 +128,12 @@ export async function narrate(
       citations: first.check.citations,
     };
     if (opts.cache) {
-      putNarration(opts.cache.db, buildCacheKey(opts.cache, modelId, firstPrompt.version, input.span.text), result.text, result.status);
+      putNarration(
+        opts.cache.db,
+        buildCacheKey(opts.cache, modelId, firstPrompt.version, input.span.text),
+        result.text,
+        result.status
+      );
     }
     return result;
   }
@@ -143,16 +150,27 @@ export async function narrate(
       citations: second.check.citations,
     };
     if (opts.cache) {
-      putNarration(opts.cache.db, buildCacheKey(opts.cache, modelId, retryPrompt.version, input.span.text), result.text, result.status);
+      putNarration(
+        opts.cache.db,
+        buildCacheKey(opts.cache, modelId, retryPrompt.version, input.span.text),
+        result.text,
+        result.status
+      );
     }
     return result;
   }
 
   const reason =
-    second.check.failures[0]?.reason ?? (second.check.citations.length === 0 ? "no-citations" : "unknown");
+    second.check.failures[0]?.reason ??
+    (second.check.citations.length === 0 ? "no-citations" : "unknown");
   const fallback = degraded(input.span, modelId, reason);
   if (opts.cache) {
-    putNarration(opts.cache.db, buildCacheKey(opts.cache, modelId, fallback.promptVersion, input.span.text), fallback.text, fallback.status);
+    putNarration(
+      opts.cache.db,
+      buildCacheKey(opts.cache, modelId, fallback.promptVersion, input.span.text),
+      fallback.text,
+      fallback.status
+    );
   }
   return fallback;
 }
@@ -193,6 +211,7 @@ export async function chat(
     };
   }
   const reason =
-    second.check.failures[0]?.reason ?? (second.check.citations.length === 0 ? "no-citations" : "unknown");
+    second.check.failures[0]?.reason ??
+    (second.check.citations.length === 0 ? "no-citations" : "unknown");
   return degraded(input.span, modelId, reason);
 }

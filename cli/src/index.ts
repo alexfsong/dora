@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import pc from "picocolors";
 import { registerIndexCommand } from "./commands/index-cmd.js";
@@ -9,10 +11,7 @@ import { registerDoctorCommand } from "./commands/doctor.js";
 
 export function buildProgram(): Command {
   const program = new Command();
-  program
-    .name("dora")
-    .description("Interactive codebase exploration")
-    .version("0.0.0");
+  program.name("dora").description("Interactive codebase exploration").version("0.1.0");
 
   registerIndexCommand(program);
   registerServeCommand(program);
@@ -37,7 +36,17 @@ async function main(): Promise<void> {
   }
 }
 
-const isDirect = import.meta.url === `file://${process.argv[1]}`;
-if (isDirect) {
+function isDirectInvocation(): boolean {
+  const arg = process.argv[1];
+  if (!arg) return false;
+  const here = fileURLToPath(import.meta.url);
+  try {
+    return realpathSync(arg) === here;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectInvocation()) {
   void main();
 }

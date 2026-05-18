@@ -26,7 +26,13 @@ function insertFile(db: DatabaseSync, id: number, path: string): void {
   ).run(id, path, "h", "ts", 100, 0);
 }
 
-function insertSymbol(db: DatabaseSync, id: number, fileId: number, name: string, line: number): void {
+function insertSymbol(
+  db: DatabaseSync,
+  id: number,
+  fileId: number,
+  name: string,
+  line: number
+): void {
   db.prepare(
     `INSERT INTO symbols (id, file_id, kind, name, fq_name, start_line, start_col, end_line, end_col, byte_start, byte_end)
      VALUES (?, ?, 'function', ?, ?, ?, 0, ?, 10, 0, 100)`
@@ -57,7 +63,11 @@ function insertPagerank(db: DatabaseSync, symbolId: number, score: number): void
   );
 }
 
-function insertEntryPoint(db: DatabaseSync, symbolId: number, framework: string | null = null): void {
+function insertEntryPoint(
+  db: DatabaseSync,
+  symbolId: number,
+  framework: string | null = null
+): void {
   db.prepare(
     `INSERT INTO entry_points (symbol_id, kind, source, framework, run_id) VALUES (?, 'main', 'heuristic', ?, 'r1')`
   ).run(symbolId, framework);

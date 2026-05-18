@@ -1,6 +1,6 @@
 {
   "name": "@dora/server",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
@@ -13,6 +13,7 @@
   "dependencies": {
     "@dora/core": "workspace:*",
     "@dora/llm": "workspace:*",
+    "@fastify/static": "^8.3.0",
     "fastify": "^5.8.5"
   }
 }

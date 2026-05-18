@@ -6,11 +6,7 @@ const span: SpanInput = {
   filePath: "src/auth.ts",
   startLine: 10,
   endLine: 30,
-  text: [
-    "export function validate(t: string) {",
-    "  return t.length > 0;",
-    "}",
-  ].join("\n"),
+  text: ["export function validate(t: string) {", "  return t.length > 0;", "}"].join("\n"),
 };
 
 const valid = `
@@ -36,6 +32,28 @@ describe("extractCitations", () => {
   it("ignores fences without preceding citation line", () => {
     const text = "```ts\nfoo\n```\n";
     expect(extractCitations(text)).toEqual([]);
+  });
+
+  // Some LLMs (observed: claude-opus-4-7) wrap the whole citation — fence + body
+  // — inside a markdown blockquote so the rendered output reads as one quoted
+  // block. Strip the leading `> ` so the quoted source still compares byte-for-
+  // byte against the actual file slice.
+  it("tolerates blockquote-wrapped fences and bodies", () => {
+    const blockquoted = [
+      "Description paragraph.",
+      "",
+      "> src/auth.ts:10-12",
+      "> ```ts",
+      "> export function validate(t: string) {",
+      ">   return t.length > 0;",
+      "> }",
+      "> ```",
+      "",
+    ].join("\n");
+    const cs = extractCitations(blockquoted);
+    expect(cs).toHaveLength(1);
+    expect(cs[0]?.filePath).toBe("src/auth.ts");
+    expect(cs[0]?.quote).toBe("export function validate(t: string) {\n  return t.length > 0;\n}");
   });
 });
 

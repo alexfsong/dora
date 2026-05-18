@@ -1,0 +1,12 @@
+{
+  "fixture": "py",
+  "callEdges": [
+    { "fromFile": "app.py", "fromName": "main", "toFile": "greeter.py", "toName": "greet" },
+    {
+      "fromFile": "greeter.py",
+      "fromName": "greet",
+      "toFile": "formatter.py",
+      "toName": "format_name"
+    }
+  ]
+}

@@ -19,10 +19,7 @@ export function hashContent(text: string): string {
   return createHash("sha256").update(text).digest("hex");
 }
 
-export function getNarration(
-  db: DatabaseSync,
-  key: NarrationCacheKey
-): NarrationCacheRow | null {
+export function getNarration(db: DatabaseSync, key: NarrationCacheKey): NarrationCacheRow | null {
   const row = db
     .prepare(
       `SELECT step_or_symbol_id, content_hash, model_id, prompt_version,
@@ -105,8 +102,8 @@ export function retireStepId(
 }
 
 export function isRetiredStepId(db: DatabaseSync, id: string): boolean {
-  const row = db
-    .prepare(`SELECT 1 AS hit FROM retired_step_ids WHERE id = ?`)
-    .get(id) as { hit: number } | undefined;
+  const row = db.prepare(`SELECT 1 AS hit FROM retired_step_ids WHERE id = ?`).get(id) as
+    | { hit: number }
+    | undefined;
   return !!row;
 }

@@ -28,11 +28,7 @@ function detectLang(filePath: string): string {
   }
 }
 
-function readSourceSlice(
-  absPath: string,
-  startLine: number,
-  endLine: number
-): string | null {
+function readSourceSlice(absPath: string, startLine: number, endLine: number): string | null {
   try {
     const text = readFileSync(absPath, "utf8");
     const lines = text.split(/\r?\n/);
@@ -51,7 +47,9 @@ function renderStep(step: WalkthroughStep, opts: MarkdownOptions): string {
   out.push(`## Step ${step.depth + 1} — symbol ${step.symbolId}${inferred}${pinned}`);
   out.push(`\`${step.span.filePath}:${step.span.startLine}-${step.span.endLine}\``);
   if (opts.includeSource !== false) {
-    const abs = opts.repoRoot ? `${opts.repoRoot.replace(/\/$/, "")}/${step.span.filePath}` : step.span.filePath;
+    const abs = opts.repoRoot
+      ? `${opts.repoRoot.replace(/\/$/, "")}/${step.span.filePath}`
+      : step.span.filePath;
     const source = readSourceSlice(abs, step.span.startLine, step.span.endLine);
     if (source !== null) {
       const lang = opts.languageHint?.(step.span.filePath) ?? detectLang(step.span.filePath);
@@ -61,9 +59,7 @@ function renderStep(step: WalkthroughStep, opts: MarkdownOptions): string {
     }
   }
   if (step.edge?.candidateTargets && step.edge.candidateTargets.length > 0) {
-    out.push(
-      `Candidates: ${step.edge.candidateTargets.map((c) => `\`${c}\``).join(", ")}`
-    );
+    out.push(`Candidates: ${step.edge.candidateTargets.map((c) => `\`${c}\``).join(", ")}`);
   }
   return out.join("\n\n");
 }
@@ -75,7 +71,9 @@ export function renderWalkthroughMarkdown(
   const out: string[] = [];
   const title = opts.title ?? `Walkthrough: entry ${walkthrough.entryPointSymbolId}`;
   out.push(`# ${title}`);
-  out.push(`_id: \`${walkthrough.id}\` · level: ${walkthrough.level} · steps: ${walkthrough.steps.length}_`);
+  out.push(
+    `_id: \`${walkthrough.id}\` · level: ${walkthrough.level} · steps: ${walkthrough.steps.length}_`
+  );
   if (walkthrough.adapterRoot) {
     out.push(
       `_Adapter root: \`${walkthrough.adapterRoot.id}\` (${walkthrough.adapterRoot.framework})_`

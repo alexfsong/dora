@@ -1,6 +1,6 @@
 {
   "name": "dora-monorepo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.13.1",
   "engines": {
@@ -10,6 +10,7 @@
     "build": "pnpm -r build",
     "test": "vitest run --passWithNoTests",
     "typecheck": "pnpm -r typecheck",
+    "bench:check": "pnpm -F @dora/cli build && pnpm -F @dora/bench check:dev",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

@@ -6,10 +6,7 @@ export interface CommunityMember {
   readonly score: number;
 }
 
-export function getCommunityEntrySurface(
-  db: DatabaseSync,
-  communityId: number
-): CommunityMember[] {
+export function getCommunityEntrySurface(db: DatabaseSync, communityId: number): CommunityMember[] {
   const rows = db
     .prepare(
       `SELECT s.id AS symbol_id, COALESCE(p.score, 0) AS score
@@ -44,10 +41,7 @@ export function getCommunityTop(db: DatabaseSync, communityId: number): Communit
   return { symbolId: row.symbol_id, score: row.score };
 }
 
-export function pickEntrySurfaceTop(
-  db: DatabaseSync,
-  communityId: number
-): CommunityMember | null {
+export function pickEntrySurfaceTop(db: DatabaseSync, communityId: number): CommunityMember | null {
   const surface = getCommunityEntrySurface(db, communityId);
   if (surface.length > 0) return surface[0] ?? null;
   return getCommunityTop(db, communityId);

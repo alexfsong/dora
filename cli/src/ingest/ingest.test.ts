@@ -44,9 +44,9 @@ describe("ingestRepo", () => {
       expect(edges[0]?.kind).toBe("call");
       expect(edges[0]?.resolution).toBe("inferred");
 
-      const pr = idx.db
-        .prepare(`SELECT COUNT(*) AS n FROM pagerank_scores`)
-        .get() as unknown as { n: number };
+      const pr = idx.db.prepare(`SELECT COUNT(*) AS n FROM pagerank_scores`).get() as unknown as {
+        n: number;
+      };
       expect(pr.n).toBeGreaterThan(0);
     } finally {
       idx.close();

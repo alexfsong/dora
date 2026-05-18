@@ -1,0 +1,15 @@
+{
+  "accuracy": {
+    "ts": { "minPrecision": 0.5, "minRecall": 0.5, "minF1": 0.5 },
+    "py": { "minPrecision": 0.5, "minRecall": 0.5, "minF1": 0.5 },
+    "go": { "minPrecision": 0.5, "minRecall": 0.5, "minF1": 0.5 }
+  },
+  "hallucination": {
+    "minPassRate": 1.0
+  },
+  "performance": {
+    "ts": { "maxColdIndexMs": 20000, "maxWarmWalkthroughMs": 50 },
+    "py": { "maxColdIndexMs": 20000, "maxWarmWalkthroughMs": 50 },
+    "go": { "maxColdIndexMs": 20000, "maxWarmWalkthroughMs": 50 }
+  }
+}

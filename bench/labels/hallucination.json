@@ -1,0 +1,29 @@
+[
+  {
+    "id": "ts-greet-mentions-formatName",
+    "fixture": "ts",
+    "span": { "filePath": "greeter.ts", "startLine": 1, "endLine": 5 },
+    "scripted": "The function delegates to formatName before returning a greeting.\n\n> greeter.ts:3-5\n```\nexport function greet(name: string): string {\n  return `Hello, ${formatName(name)}!`;\n}\n```\n",
+    "expected": ["formatName", "greeting"],
+    "forbidden": ["Promise", "asynchronously", "TODO"],
+    "mustCiteSpan": true
+  },
+  {
+    "id": "py-greet-uses-format_name",
+    "fixture": "py",
+    "span": { "filePath": "greeter.py", "startLine": 1, "endLine": 5 },
+    "scripted": "Imports format_name and uses it inside greet to title-case the input.\n\n> greeter.py:1-5\n```\nfrom formatter import format_name\n\n\ndef greet(name: str) -> str:\n    return f\"Hello, {format_name(name)}!\"\n```\n",
+    "expected": ["format_name", "greet"],
+    "forbidden": ["class", "decorator", "yield"],
+    "mustCiteSpan": true
+  },
+  {
+    "id": "go-main-dispatches-via-pick",
+    "fixture": "go",
+    "span": { "filePath": "main.go", "startLine": 15, "endLine": 22 },
+    "scripted": "main reads the mode from os.Args and dispatches through pick to a Greeter implementation.\n\n> main.go:15-22\n```\nfunc main() {\n\tmode := \"polite\"\n\tif len(os.Args) > 1 {\n\t\tmode = os.Args[1]\n\t}\n\tg := pick(mode)\n\tfmt.Println(g.Greet(\"world\"))\n}\n```\n",
+    "expected": ["pick", "Greeter"],
+    "forbidden": ["panic", "goroutine"],
+    "mustCiteSpan": true
+  }
+]

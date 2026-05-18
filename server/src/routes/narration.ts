@@ -1,6 +1,17 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { narrate, type PromptInput, type SpanInput } from "@dora/llm";
+import {
+  narrate,
+  hashContent,
+  clearNarrationCache,
+  type PromptInput,
+  type SpanInput,
+} from "@dora/llm";
 import type { ServerContext } from "../types.js";
+
+interface NarrationStatusQuery {
+  stepOrSymbolId?: string;
+  currentHash?: string;
+}
 
 interface NarrationBody {
   stepOrSymbolId?: string;
@@ -27,6 +38,61 @@ function setSseHeaders(reply: FastifyReply): void {
 }
 
 export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext): void {
+  app.get<{ Querystring: NarrationStatusQuery }>("/narration/status", async (req, reply) => {
+    const id = req.query.stepOrSymbolId;
+    if (!id) {
+      await reply.code(400).send({ error: "stepOrSymbolId required" });
+      return;
+    }
+    const row = ctx.db
+      .prepare(
+        `SELECT content_hash, model_id, prompt_version, status, created_at
+           FROM narration_cache
+          WHERE step_or_symbol_id = ?
+          ORDER BY created_at DESC
+          LIMIT 1`
+      )
+      .get(id) as
+      | {
+          content_hash: string;
+          model_id: string;
+          prompt_version: string;
+          status: string;
+          created_at: number;
+        }
+      | undefined;
+    if (!row) return { cached: false, stale: false };
+    const stale = req.query.currentHash ? row.content_hash !== req.query.currentHash : false;
+    return {
+      cached: true,
+      stale,
+      cachedContentHash: row.content_hash,
+      modelId: row.model_id,
+      promptVersion: row.prompt_version,
+      status: row.status,
+      createdAt: row.created_at,
+    };
+  });
+
+  app.post<{ Body: { stepOrSymbolId?: string } }>("/narration/refresh", async (req, reply) => {
+    const id = req.body?.stepOrSymbolId;
+    if (!id) {
+      await reply.code(400).send({ error: "stepOrSymbolId required" });
+      return;
+    }
+    const cleared = clearNarrationCache(ctx.db, id);
+    return { cleared };
+  });
+
+  app.post<{ Body: { text?: string } }>("/narration/hash", async (req, reply) => {
+    const text = req.body?.text;
+    if (typeof text !== "string") {
+      await reply.code(400).send({ error: "text required" });
+      return;
+    }
+    return { hash: hashContent(text) };
+  });
+
   app.post<{ Body: NarrationBody }>("/narration", async (req, reply) => {
     if (!req.body?.span || !req.body.stepOrSymbolId) {
       await reply.code(400).send({ error: "span + stepOrSymbolId required" });

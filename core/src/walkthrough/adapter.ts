@@ -1,6 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { NodeId } from "../graph/types.js";
-import { generateWalkthrough, type EntryPointWalkthrough, type GenerateOptions } from "./generate.js";
+import {
+  generateWalkthrough,
+  type EntryPointWalkthrough,
+  type GenerateOptions,
+} from "./generate.js";
 import { adapterRootId, walkthroughId } from "./id.js";
 import { makeImportanceLookup } from "./db.js";
 import type { AdapterRoot, Walkthrough, WalkthroughPage } from "./types.js";

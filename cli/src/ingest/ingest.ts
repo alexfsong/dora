@@ -36,7 +36,12 @@ export interface IngestOptions {
 
 export type IngestProgress =
   | { readonly type: "discovered"; readonly count: number }
-  | { readonly type: "parsed"; readonly path: string; readonly index: number; readonly total: number }
+  | {
+      readonly type: "parsed";
+      readonly path: string;
+      readonly index: number;
+      readonly total: number;
+    }
   | { readonly type: "scored"; readonly phase: "pagerank" | "louvain" | "entry-points" };
 
 export interface IngestReport {
@@ -85,11 +90,7 @@ function insertFile(
   return row.id;
 }
 
-function insertSymbol(
-  db: DatabaseSync,
-  fileId: number,
-  sym: ParsedSymbol
-): number {
+function insertSymbol(db: DatabaseSync, fileId: number, sym: ParsedSymbol): number {
   const fqName = sym.name;
   const stmt = db.prepare(
     `INSERT INTO symbols (file_id, kind, name, fq_name,
@@ -155,10 +156,7 @@ function logReport(
   ).run(runId, filePath, level, category, message, Date.now());
 }
 
-function selectSiteSymbol(
-  symbolsInFile: ReadonlyArray<SymbolPosition>,
-  site: Span
-): number | null {
+function selectSiteSymbol(symbolsInFile: ReadonlyArray<SymbolPosition>, site: Span): number | null {
   let best: SymbolPosition | null = null;
   for (const s of symbolsInFile) {
     if (s.span.byteStart <= site.byteStart && s.span.byteEnd >= site.byteEnd) {
@@ -217,13 +215,7 @@ export async function ingestRepo(opts: IngestOptions): Promise<IngestReport> {
         continue;
       }
 
-      const fileId = insertFile(
-        opts.db,
-        rel,
-        sha256OfBuffer(buf),
-        language,
-        buf.byteLength
-      );
+      const fileId = insertFile(opts.db, rel, sha256OfBuffer(buf), language, buf.byteLength);
       const symbolPositions: SymbolPosition[] = [];
       const symbolByName = new Map<string, number[]>();
       for (const sym of result.symbols) {
@@ -293,7 +285,9 @@ export async function ingestRepo(opts: IngestOptions): Promise<IngestReport> {
     if (importGraph.nodes.length > 0) {
       const symbolPaths = new Map<NodeId, string>();
       const pathRows = opts.db
-        .prepare(`SELECT s.id AS id, f.path AS path FROM symbols s JOIN files f ON f.id = s.file_id`)
+        .prepare(
+          `SELECT s.id AS id, f.path AS path FROM symbols s JOIN files f ON f.id = s.file_id`
+        )
         .all() as Array<{ id: number; path: string }>;
       for (const r of pathRows) symbolPaths.set(r.id, r.path);
       const prior = folderHierarchyPrior(symbolPaths, 2);
@@ -303,9 +297,10 @@ export async function ingestRepo(opts: IngestOptions): Promise<IngestReport> {
 
     onProgress({ type: "scored", phase: "entry-points" });
     const symbolKinds = new Map<NodeId, string>();
-    const kindRows = opts.db
-      .prepare(`SELECT id, kind FROM symbols`)
-      .all() as Array<{ id: number; kind: string }>;
+    const kindRows = opts.db.prepare(`SELECT id, kind FROM symbols`).all() as Array<{
+      id: number;
+      kind: string;
+    }>;
     for (const r of kindRows) symbolKinds.set(r.id, r.kind);
     const heuristic = detectHeuristicEntryPoints(callGraph, symbolKinds);
     const eps = mergeEntryPoints(staticEPs, heuristic);

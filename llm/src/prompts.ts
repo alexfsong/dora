@@ -16,7 +16,8 @@ const COMMON_SYSTEM_RULES = [
   "5. Do not name symbols not present in SPAN or CONTEXT.",
 ].join("\n");
 
-const STRICT_NOTE = "\nThe previous response failed citation post-check. Be stricter: cite every claim and quote verbatim.";
+const STRICT_NOTE =
+  "\nThe previous response failed citation post-check. Be stricter: cite every claim and quote verbatim.";
 
 function neighborBlock(label: string, refs: ReadonlyArray<NeighborRef>): string {
   if (refs.length === 0) return `${label}: (none)`;
@@ -37,7 +38,11 @@ function detectLang(filePath: string): string {
   return ext;
 }
 
-export function buildNodeNarrationPrompt(input: PromptInput): { system: string; user: string; version: string } {
+export function buildNodeNarrationPrompt(input: PromptInput): {
+  system: string;
+  user: string;
+  version: string;
+} {
   const system = COMMON_SYSTEM_RULES + (input.strict ? STRICT_NOTE : "");
   const lang = detectLang(input.span.filePath);
   const user = [
@@ -61,7 +66,11 @@ export function buildNodeNarrationPrompt(input: PromptInput): { system: string; 
   return { system, user, version: PROMPT_VERSION };
 }
 
-export function buildScopedChatPrompt(input: PromptInput): { system: string; user: string; version: string } {
+export function buildScopedChatPrompt(input: PromptInput): {
+  system: string;
+  user: string;
+  version: string;
+} {
   if (!input.userQuestion) {
     throw new Error("buildScopedChatPrompt requires userQuestion");
   }

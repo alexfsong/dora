@@ -20,9 +20,7 @@ export function loadSpan(
          FROM symbols s JOIN files f ON f.id = s.file_id
          WHERE s.id = ?`
     )
-    .get(symbolId) as unknown as
-      | { path: string; start_line: number; end_line: number }
-      | undefined;
+    .get(symbolId) as unknown as { path: string; start_line: number; end_line: number } | undefined;
   if (!row) return undefined;
   const abs = resolve(repoRoot, row.path);
   return {

@@ -1,0 +1,12 @@
+{
+  "fixture": "ts",
+  "callEdges": [
+    { "fromFile": "app.ts", "fromName": "handler", "toFile": "greeter.ts", "toName": "greet" },
+    {
+      "fromFile": "greeter.ts",
+      "fromName": "greet",
+      "toFile": "formatter.ts",
+      "toName": "formatName"
+    }
+  ]
+}

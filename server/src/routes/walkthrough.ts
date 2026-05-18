@@ -1,5 +1,10 @@
 import type { FastifyInstance } from "fastify";
-import { generateWalkthrough, type WalkthroughKnobs } from "@dora/core";
+import {
+  generateWalkthrough,
+  zoomIn,
+  type WalkthroughKnobs,
+  type WalkthroughStep,
+} from "@dora/core";
 import type { ServerContext } from "../types.js";
 
 interface WalkthroughQuery {
@@ -43,7 +48,9 @@ export function registerWalkthroughRoutes(app: FastifyInstance, ctx: ServerConte
           ? req.query.level
           : undefined;
       const knobs: WalkthroughKnobs = {
-        ...(maxDepthRaw !== undefined && Number.isFinite(maxDepthRaw) ? { maxDepth: maxDepthRaw } : {}),
+        ...(maxDepthRaw !== undefined && Number.isFinite(maxDepthRaw)
+          ? { maxDepth: maxDepthRaw }
+          : {}),
         ...(minImportanceRaw !== undefined && Number.isFinite(minImportanceRaw)
           ? { minImportance: minImportanceRaw }
           : {}),
@@ -55,4 +62,18 @@ export function registerWalkthroughRoutes(app: FastifyInstance, ctx: ServerConte
       return { walkthrough, unreachablePins };
     }
   );
+
+  app.post<{ Body: { step?: WalkthroughStep } }>("/walkthrough/zoom", async (req, reply) => {
+    const step = req.body?.step;
+    if (!step || typeof step.symbolId !== "number" || typeof step.level !== "string") {
+      await reply.code(400).send({ error: "body.step required (WalkthroughStep shape)" });
+      return;
+    }
+    const result = zoomIn(ctx.db, step);
+    if (!result.ok) {
+      await reply.code(409).send({ error: "zoom-unavailable", reason: result.failure.reason });
+      return;
+    }
+    return { walkthrough: result.child.walkthrough, unreachablePins: result.child.unreachablePins };
+  });
 }

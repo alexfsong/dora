@@ -49,7 +49,9 @@ export async function runWalkthrough(opts: WalkthroughRunOptions): Promise<void>
     }
 
     const knobs: WalkthroughKnobs = {
-      ...(opts.maxDepth !== undefined ? { maxDepth: opts.maxDepth } : { maxDepth: config.walkthrough.maxDepth }),
+      ...(opts.maxDepth !== undefined
+        ? { maxDepth: opts.maxDepth }
+        : { maxDepth: config.walkthrough.maxDepth }),
       ...(opts.minImportance !== undefined
         ? { minImportance: opts.minImportance }
         : { minImportance: config.walkthrough.minImportance }),

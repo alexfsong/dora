@@ -21,4 +21,5 @@ export interface ServerOptions {
   readonly port?: number;
   readonly context: ServerContext;
   readonly logger?: boolean;
+  readonly uiDir?: string;
 }

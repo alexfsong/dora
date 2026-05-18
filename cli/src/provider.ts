@@ -1,8 +1,4 @@
-import {
-  createClaudeCliProvider,
-  createOllamaProvider,
-  type LLMProvider,
-} from "@dora/llm";
+import { createClaudeCliProvider, createOllamaProvider, type LLMProvider } from "@dora/llm";
 import type { DoraConfig } from "./config.js";
 
 export class UnknownProviderError extends Error {
@@ -20,7 +16,11 @@ export function buildProvider(cfg: DoraConfig): LLMProvider {
       });
     case "ollama":
       return createOllamaProvider({
-        ...(cfg.modelId ? { modelId: cfg.modelId } : cfg.ollamaModel ? { modelId: cfg.ollamaModel } : {}),
+        ...(cfg.modelId
+          ? { modelId: cfg.modelId }
+          : cfg.ollamaModel
+            ? { modelId: cfg.ollamaModel }
+            : {}),
         ...(cfg.ollamaBaseUrl ? { baseUrl: cfg.ollamaBaseUrl } : {}),
       });
     default: {

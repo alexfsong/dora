@@ -2,7 +2,9 @@ import type { Command } from "commander";
 import pc from "picocolors";
 import { resolve, dirname } from "node:path";
 import { existsSync, mkdirSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { openCodeIndex } from "@dora/core";
+import { resolveEmbedModel, type ConsentCallback, type EmbedModelId } from "@dora/llm";
 import { loadConfig } from "../config.js";
 import { ingestRepo, type IngestProgress } from "../ingest/index.js";
 
@@ -13,6 +15,32 @@ export interface IndexRunOptions {
   readonly quiet?: boolean;
   readonly maxFiles?: number;
   readonly stdout?: NodeJS.WritableStream;
+  readonly embedModelPath?: string;
+  readonly noEmbed?: boolean;
+  readonly consent?: ConsentCallback;
+}
+
+function ttyConsent(out: NodeJS.WritableStream): ConsentCallback {
+  return async (req) => {
+    const mb = (req.approxBytes / 1e6).toFixed(0);
+    out.write(
+      `\n${pc.bold("first-run embedding model download")}\n` +
+        `  model:       ${req.modelId}\n` +
+        `  size:        ~${mb} MB\n` +
+        `  source:      ${req.url}\n` +
+        `  destination: ${req.destination}\n`
+    );
+    if (!process.stdin.isTTY) {
+      out.write(pc.yellow("non-interactive: pass --embed-model-path to skip download\n"));
+      return false;
+    }
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const ans = await new Promise<string>((resolveP) =>
+      rl.question("download now? [y/N] ", resolveP)
+    );
+    rl.close();
+    return /^y(es)?$/i.test(ans.trim());
+  };
 }
 
 function makeReporter(out: NodeJS.WritableStream, quiet: boolean): (e: IngestProgress) => void {
@@ -24,7 +52,9 @@ function makeReporter(out: NodeJS.WritableStream, quiet: boolean): (e: IngestPro
       out.write(`${pc.dim("→")} discovered ${pc.cyan(String(e.count))} files\n`);
     } else if (e.type === "parsed") {
       const pct = Math.round((e.index / Math.max(1, lastTotal)) * 100);
-      out.write(`\r${pc.dim("→")} parsing ${pc.cyan(`${e.index}/${e.total}`)} (${pct}%) ${pc.dim(e.path)}`);
+      out.write(
+        `\r${pc.dim("→")} parsing ${pc.cyan(`${e.index}/${e.total}`)} (${pct}%) ${pc.dim(e.path)}`
+      );
       if (e.index === e.total) out.write("\n");
     } else if (e.type === "scored") {
       out.write(`${pc.dim("→")} scoring: ${e.phase}\n`);
@@ -53,6 +83,28 @@ export async function runIndex(opts: IndexRunOptions): Promise<{
       out.write(`${pc.bold("dora index")} ${pc.dim(repoPath)}\n`);
       out.write(`${pc.dim("→")} writing to ${pc.dim(indexPath)}\n`);
     }
+
+    if (!opts.noEmbed) {
+      const overridePath = opts.embedModelPath ?? config.embedModelPath;
+      const consent = opts.consent ?? ttyConsent(out);
+      const res = await resolveEmbedModel({
+        modelId: config.embedModel as EmbedModelId,
+        ...(overridePath !== undefined ? { overridePath } : {}),
+        consent,
+        onProgress: (p) => {
+          if (opts.quiet) return;
+          const total = p.totalBytes ? ` / ${(p.totalBytes / 1e6).toFixed(1)} MB` : "";
+          out.write(
+            `\r${pc.dim("→")} embed model ${(p.receivedBytes / 1e6).toFixed(1)} MB${total}`
+          );
+        },
+      });
+      if (!opts.quiet) {
+        if (res.source === "downloaded") out.write("\n");
+        out.write(`${pc.dim("→")} embed model: ${res.source} ${pc.dim(res.path)}\n`);
+      }
+    }
+
     const report = await ingestRepo({
       root: repoPath,
       db: idx.db,
@@ -68,7 +120,9 @@ export async function runIndex(opts: IndexRunOptions): Promise<{
           `${pc.cyan(String(report.entryPointCount))} entry points\n`
       );
       if (report.unparsable.length > 0) {
-        out.write(pc.yellow(`  ${report.unparsable.length} unparsable files (see ingestion_reports)\n`));
+        out.write(
+          pc.yellow(`  ${report.unparsable.length} unparsable files (see ingestion_reports)\n`)
+        );
       }
       out.write(pc.dim(`  run id: ${report.runId}\n`));
     }
@@ -85,11 +139,20 @@ export function registerIndexCommand(program: Command): void {
     .option("--index <path>", "where to write index.db")
     .option("--max-files <n>", "limit number of files (for testing)", (v) => Number.parseInt(v, 10))
     .option("--quiet", "suppress progress output", false)
+    .option("--embed-model-path <path>", "use an existing embed model file instead of downloading")
+    .option("--no-embed", "skip embedding-model preparation (graph index only)")
     .option("-C, --cwd <path>", "current working directory", process.cwd())
     .action(
       async (
         path: string | undefined,
-        opts: { index?: string; maxFiles?: number; quiet: boolean; cwd: string }
+        opts: {
+          index?: string;
+          maxFiles?: number;
+          quiet: boolean;
+          cwd: string;
+          embedModelPath?: string;
+          embed: boolean;
+        }
       ) => {
         await runIndex({
           cwd: resolve(opts.cwd),
@@ -97,6 +160,8 @@ export function registerIndexCommand(program: Command): void {
           ...(opts.index ? { indexPath: opts.index } : {}),
           ...(opts.maxFiles !== undefined ? { maxFiles: opts.maxFiles } : {}),
           quiet: opts.quiet,
+          ...(opts.embedModelPath ? { embedModelPath: opts.embedModelPath } : {}),
+          ...(opts.embed === false ? { noEmbed: true } : {}),
         });
       }
     );

@@ -13,7 +13,9 @@ export interface TraversalInput {
   readonly entryPointSymbolId: NodeId;
   readonly importance: (id: NodeId) => number;
   readonly spanOf: (id: NodeId) => SpanRef | undefined;
-  readonly edgeMeta?: (edge: GraphEdge) => Omit<StepEdgeMeta, "fromSymbolId" | "toSymbolId" | "kind"> | undefined;
+  readonly edgeMeta?: (
+    edge: GraphEdge
+  ) => Omit<StepEdgeMeta, "fromSymbolId" | "toSymbolId" | "kind"> | undefined;
   readonly knobs: ResolvedKnobs;
   readonly forcedNodes?: ReadonlySet<NodeId>;
   readonly level?: AbstractionLevel;

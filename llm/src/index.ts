@@ -11,8 +11,5 @@ export {
   type SpawnFn,
   type SpawnResult,
 } from "./providers/claude-cli.js";
-export {
-  createOllamaProvider,
-  OllamaError,
-  type OllamaOptions,
-} from "./providers/ollama.js";
+export { createOllamaProvider, OllamaError, type OllamaOptions } from "./providers/ollama.js";
+export * from "./embed/index.js";

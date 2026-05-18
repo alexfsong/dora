@@ -79,7 +79,10 @@ export const DEFAULT_KNOBS: ResolvedKnobs = {
   level: "L4",
 };
 
-export function resolveKnobs(input: WalkthroughKnobs, defaults: ResolvedKnobs = DEFAULT_KNOBS): ResolvedKnobs {
+export function resolveKnobs(
+  input: WalkthroughKnobs,
+  defaults: ResolvedKnobs = DEFAULT_KNOBS
+): ResolvedKnobs {
   return {
     maxDepth: input.maxDepth ?? defaults.maxDepth,
     minImportance: input.minImportance ?? defaults.minImportance,

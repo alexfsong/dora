@@ -1,10 +1,13 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import fastifyStatic from "@fastify/static";
+import { existsSync } from "node:fs";
 import { registerSecurity } from "./security.js";
 import { registerStatusRoutes } from "./routes/status.js";
 import { registerIndexRoutes } from "./routes/index-summary.js";
 import { registerGraphRoutes } from "./routes/graph.js";
 import { registerWalkthroughRoutes } from "./routes/walkthrough.js";
 import { registerNarrationRoutes } from "./routes/narration.js";
+import { registerSourceRoutes } from "./routes/source.js";
 import type { ServerOptions, ServerContext } from "./types.js";
 
 export interface CreatedServer {
@@ -35,6 +38,17 @@ export async function createServer(opts: ServerOptions): Promise<CreatedServer> 
   registerGraphRoutes(app, opts.context);
   registerWalkthroughRoutes(app, opts.context);
   registerNarrationRoutes(app, opts.context);
+  registerSourceRoutes(app, opts.context);
+
+  if (opts.uiDir && existsSync(opts.uiDir)) {
+    await app.register(fastifyStatic, { root: opts.uiDir, prefix: "/" });
+    app.setNotFoundHandler(async (req, reply) => {
+      if (req.method === "GET" && !req.url.includes(".")) {
+        return reply.sendFile("index.html");
+      }
+      await reply.code(404).send({ error: "not-found" });
+    });
+  }
 
   return {
     app,

@@ -1,10 +1,6 @@
 import type { Graph, NodeId } from "../graph/types.js";
 
-export function shortestCallPath(
-  callGraph: Graph,
-  from: NodeId,
-  to: NodeId
-): NodeId[] | null {
+export function shortestCallPath(callGraph: Graph, from: NodeId, to: NodeId): NodeId[] | null {
   if (from === to) return [from];
   if (!callGraph.outEdges.has(from)) return null;
   if (!callGraph.outEdges.has(to)) return null;

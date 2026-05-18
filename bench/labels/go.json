@@ -1,0 +1,6 @@
+{
+  "fixture": "go",
+  "callEdges": [
+    { "fromFile": "main.go", "fromName": "main", "toFile": "main.go", "toName": "pick" }
+  ]
+}

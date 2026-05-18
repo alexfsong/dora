@@ -146,17 +146,12 @@ export function registerExplainCommand(program: Command): void {
     .option("--index <path>", "path to index.db")
     .option("--yes", "skip privacy preview (assume consent)", false)
     .option("-C, --cwd <path>", "repo path", process.cwd())
-    .action(
-      async (
-        symbol: string,
-        opts: { index?: string; yes: boolean; cwd: string }
-      ) => {
-        await runExplain({
-          cwd: resolve(opts.cwd),
-          query: symbol,
-          ...(opts.index ? { indexPath: opts.index } : {}),
-          autoApprove: opts.yes,
-        });
-      }
-    );
+    .action(async (symbol: string, opts: { index?: string; yes: boolean; cwd: string }) => {
+      await runExplain({
+        cwd: resolve(opts.cwd),
+        query: symbol,
+        ...(opts.index ? { indexPath: opts.index } : {}),
+        autoApprove: opts.yes,
+      });
+    });
 }

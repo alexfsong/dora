@@ -33,7 +33,10 @@ describe("loadConfig", () => {
       "provider: ollama\nmodelId: llama3.2\nserver:\n  port: 9000\n"
     );
     mkdirSync(join(cwd, ".dora"));
-    writeFileSync(join(cwd, ".dora", "config.yaml"), "server:\n  port: 8080\nwalkthrough:\n  maxDepth: 4\n");
+    writeFileSync(
+      join(cwd, ".dora", "config.yaml"),
+      "server:\n  port: 8080\nwalkthrough:\n  maxDepth: 4\n"
+    );
 
     const { config, sources } = loadConfig({ cwd, homeOverride: home });
     expect(config.provider).toBe("ollama");

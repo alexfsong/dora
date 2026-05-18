@@ -10,6 +10,15 @@ export interface Citation {
 
 const CITATION_RE = /^>\s*([^\s:]+):(\d+)-(\d+)\s*$/;
 
+// Some models render the whole citation inside a markdown blockquote (`> ` prefix
+// on the fence + body too). Strip a single leading `>\s?` from each body line so
+// the quoted source still compares byte-for-byte against the actual file slice.
+function stripBlockquote(line: string): string {
+  if (line.startsWith("> ")) return line.slice(2);
+  if (line === ">") return "";
+  return line;
+}
+
 export function extractCitations(text: string): Citation[] {
   const out: Citation[] = [];
   const lines = text.split(/\r?\n/);
@@ -21,12 +30,14 @@ export function extractCitations(text: string): Citation[] {
     const endLine = Number.parseInt(m[3]!, 10);
     let j = i + 1;
     while (j < lines.length && (lines[j] ?? "").trim() === "") j++;
-    const fenceOpen = lines[j] ?? "";
+    const fenceOpen = stripBlockquote(lines[j] ?? "");
     if (!fenceOpen.startsWith("```")) continue;
     const buf: string[] = [];
     let k = j + 1;
-    while (k < lines.length && !lines[k]!.startsWith("```")) {
-      buf.push(lines[k]!);
+    while (k < lines.length) {
+      const stripped = stripBlockquote(lines[k]!);
+      if (stripped.startsWith("```")) break;
+      buf.push(stripped);
       k++;
     }
     if (k >= lines.length) continue;
@@ -51,7 +62,10 @@ export type CitationCheckReason =
 export interface CitationCheckResult {
   readonly ok: boolean;
   readonly citations: ReadonlyArray<Citation>;
-  readonly failures: ReadonlyArray<{ readonly citation: Citation; readonly reason: CitationCheckReason }>;
+  readonly failures: ReadonlyArray<{
+    readonly citation: Citation;
+    readonly reason: CitationCheckReason;
+  }>;
 }
 
 function defaultReader(absPath: string): string | null {
