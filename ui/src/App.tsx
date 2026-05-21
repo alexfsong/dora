@@ -12,12 +12,15 @@ import { WalkthroughPlayer } from "./WalkthroughPlayer.js";
 import { ChatPanel } from "./ChatPanel.js";
 import { EntryPointsView } from "./views/EntryPointsView.js";
 import { ModuleGraphView } from "./views/ModuleGraphView.js";
+import { OverviewView } from "./views/OverviewView.js";
+import { SearchPalette } from "./SearchPalette.js";
 
 type Level = 1 | 2 | 3 | 4;
-type ViewId = "c4" | "entry" | "modules";
+type ViewId = "overview" | "c4" | "entry" | "modules";
 type RightTab = "walkthrough" | "chat";
 
 const VIEWS: { id: ViewId; label: string }[] = [
+  { id: "overview", label: "Overview" },
   { id: "c4", label: "C4 zoom" },
   { id: "entry", label: "Entry points" },
   { id: "modules", label: "Modules" },
@@ -26,7 +29,7 @@ const VIEWS: { id: ViewId; label: string }[] = [
 export function App(): JSX.Element {
   const [status, setStatus] = useState<StatusInfo | null>(null);
   const [summary, setSummary] = useState<IndexSummary | null>(null);
-  const [view, setView] = useState<ViewId>("c4");
+  const [view, setView] = useState<ViewId>("overview");
   const [level, setLevel] = useState<Level>(1);
   const [nodes, setNodes] = useState<GraphNode[]>([]);
   const [selected, setSelected] = useState<GraphNode | null>(null);
@@ -35,6 +38,18 @@ export function App(): JSX.Element {
   const [rightTab, setRightTab] = useState<RightTab>("walkthrough");
   const [stepIdx, setStepIdx] = useState(0);
   const [err, setErr] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     Promise.all([api.status(), api.summary()])
@@ -121,7 +136,10 @@ export function App(): JSX.Element {
             </button>
           ))}
         </span>
-        <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+        <span style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
+          <button onClick={() => setPaletteOpen(true)} style={btnStyle(false)} title="search">
+            search (Cmd-K)
+          </button>
           {view === "c4" && zoomStack.length > 0 && (
             <button onClick={onZoomOut} style={btnStyle(false)}>
               ← zoom out ({zoomStack.length})
@@ -141,6 +159,15 @@ export function App(): JSX.Element {
       </header>
 
       {err && <div style={{ padding: 8, color: "#f85149" }}>error: {err}</div>}
+
+      <SearchPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onPick={(id) => {
+          setView("c4");
+          onPick(id);
+        }}
+      />
 
       <div className="dora-main">
         {view === "c4" ? (
@@ -201,6 +228,7 @@ export function App(): JSX.Element {
                       steps={current.walkthrough.steps}
                       walkthroughId={current.walkthrough.id}
                       onStepChange={setStepIdx}
+                      onPickSymbol={onPick}
                     />
                   )}
                   {rightTab === "chat" && <ChatPanel step={focusedStep} />}
@@ -208,6 +236,15 @@ export function App(): JSX.Element {
               </div>
             </section>
           </>
+        ) : view === "overview" ? (
+          <section style={{ gridColumn: "1 / -1", overflow: "hidden" }}>
+            <OverviewView
+              onPick={(id) => {
+                setView("c4");
+                onPick(id);
+              }}
+            />
+          </section>
         ) : view === "entry" ? (
           <section style={{ gridColumn: "1 / -1" }}>
             <EntryPointsView

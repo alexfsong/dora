@@ -8,6 +8,10 @@ import { registerGraphRoutes } from "./routes/graph.js";
 import { registerWalkthroughRoutes } from "./routes/walkthrough.js";
 import { registerNarrationRoutes } from "./routes/narration.js";
 import { registerSourceRoutes } from "./routes/source.js";
+import { registerOverviewRoutes } from "./routes/overview.js";
+import { registerSearchRoutes } from "./routes/search.js";
+import { registerSymbolCardRoutes } from "./routes/symbol-card.js";
+import { registerMacroRoutes } from "./routes/macro.js";
 import type { ServerOptions, ServerContext } from "./types.js";
 
 export interface CreatedServer {
@@ -39,6 +43,10 @@ export async function createServer(opts: ServerOptions): Promise<CreatedServer> 
   registerWalkthroughRoutes(app, opts.context);
   registerNarrationRoutes(app, opts.context);
   registerSourceRoutes(app, opts.context);
+  registerOverviewRoutes(app, opts.context);
+  registerSearchRoutes(app, opts.context);
+  registerSymbolCardRoutes(app, opts.context);
+  registerMacroRoutes(app, opts.context);
 
   if (opts.uiDir && existsSync(opts.uiDir)) {
     await app.register(fastifyStatic, { root: opts.uiDir, prefix: "/" });

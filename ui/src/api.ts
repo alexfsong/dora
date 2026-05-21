@@ -127,7 +127,149 @@ export const api = {
       nodes: { id: number; path: string; language: string | null }[];
       edges: { from_file: number; to_file: number }[];
     }>(`/graph/modules?limit=${limit}`),
+  overview: () => json<OverviewResponse>("/overview"),
+  search: (q: string, limit = 25) =>
+    json<SearchResponse>(`/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+  symbolCard: (symbolId: number) => json<SymbolCard>(`/symbol/${symbolId}/card`),
+  macro: (refresh = false) =>
+    json<MacroResponse>(`/macro${refresh ? "?refresh=1" : ""}`),
 };
+
+export interface MacroMember {
+  id: number;
+  name: string;
+  fqName: string;
+  kind: string;
+  filePath: string;
+  pr: number;
+}
+
+export interface MacroSubsystem {
+  name: string;
+  role: string;
+  purpose: string;
+  rationale: string;
+  source: string;
+  topicProfile: string[];
+  memberIds: number[];
+  members: MacroMember[];
+}
+
+export interface MacroFold {
+  from: string;
+  into: string;
+  n: number;
+  overlap: number;
+}
+
+export interface MacroResponse {
+  generatedAt: number;
+  repoPath: string;
+  totals: {
+    symbols: number;
+    callEdges: number;
+    sampled: number;
+    llmPlaced: number;
+    fallbackPlaced: number;
+    hallucinated: number;
+    proposed: number;
+  };
+  subsystems: MacroSubsystem[];
+  folds: MacroFold[];
+  crossSub: {
+    crossEdges: number;
+    totalSubEdges: number;
+    topBridges: { pair: string; edges: number }[];
+  };
+  runtimeMs: number;
+  cached?: boolean;
+}
+
+export interface SearchHit {
+  id: number;
+  name: string;
+  fqName: string;
+  kind: string;
+  filePath: string;
+  startLine: number;
+  endLine: number;
+  pr: number;
+  score: number;
+  matchReason: "exact" | "prefix" | "substring" | "fqname" | "file";
+}
+export interface SearchResponse {
+  query: string;
+  hits: SearchHit[];
+}
+
+export interface CardSymbol {
+  id: number;
+  name: string;
+  fqName: string;
+  kind: string;
+  filePath: string;
+  startLine: number;
+  endLine: number;
+  pr: number;
+  community: number | null;
+}
+export interface CardEdge {
+  id: number;
+  name: string;
+  fqName: string;
+  kind: string;
+  filePath: string;
+  startLine: number;
+  endLine: number;
+  pr: number;
+  resolution: string;
+  siteStartLine: number;
+}
+export interface SymbolCard {
+  symbol: CardSymbol;
+  signature: string | null;
+  importance: { rank: number | null; score: number };
+  community: { id: number | null; siblingCount: number; label: string | null };
+  calls: CardEdge[];
+  calledBy: CardEdge[];
+  tests: CardEdge[];
+  metrics: { lines: number; outDegree: number; inDegree: number };
+}
+
+export interface OverviewSymbol {
+  id: number;
+  name: string;
+  fqName: string;
+  kind: string;
+  filePath: string;
+  startLine: number;
+  endLine: number;
+  pr: number;
+  community: number | null;
+}
+
+export interface OverviewSubsystem {
+  id: number;
+  size: number;
+  totalPr: number;
+  dominantDir: string;
+  label: string;
+  top: OverviewSymbol[];
+}
+
+export interface OverviewHotPath {
+  chain: OverviewSymbol[];
+  score: number;
+}
+
+export interface OverviewResponse {
+  generatedAt: number;
+  filtered: { excluded: number; kept: number };
+  subsystems: OverviewSubsystem[];
+  apiSurface: OverviewSymbol[];
+  hotPaths: OverviewHotPath[];
+  tour: OverviewSymbol[];
+}
 
 export interface EntryPoint {
   symbolId: number;

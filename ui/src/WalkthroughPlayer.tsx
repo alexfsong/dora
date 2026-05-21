@@ -10,11 +10,13 @@ import {
   type WalkthroughStep,
 } from "./api.js";
 import { SourcePanel } from "./SourcePanel.js";
+import { SymbolCard } from "./SymbolCard.js";
 
 export interface WalkthroughPlayerProps {
   readonly steps: WalkthroughStep[];
   readonly walkthroughId: string;
   readonly onStepChange?: (idx: number) => void;
+  readonly onPickSymbol?: ((id: number) => void) | undefined;
 }
 
 interface NarrationState {
@@ -42,6 +44,7 @@ export function WalkthroughPlayer({
   steps,
   walkthroughId,
   onStepChange,
+  onPickSymbol,
 }: WalkthroughPlayerProps): React.ReactElement {
   const [idx, setIdx] = useState(0);
 
@@ -209,6 +212,9 @@ export function WalkthroughPlayer({
           borderBottom: "1px solid #21262d",
         }}
       >
+        <div style={{ padding: "8px 8px 0" }}>
+          <SymbolCard symbolId={step.symbolId} onPickSymbol={onPickSymbol} />
+        </div>
         <SourcePanel
           filePath={step.span.filePath}
           startLine={step.span.startLine}
