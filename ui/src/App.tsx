@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from "react";
+import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 import {
   api,
   type GraphNode,
@@ -37,6 +37,8 @@ export function App(): JSX.Element {
   const [stepIdx, setStepIdx] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [playerWidth, setPlayerWidth] = useState(480);
+  const dragRef = useRef<{ startX: number; startW: number } | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -193,19 +195,44 @@ export function App(): JSX.Element {
               style={{
                 padding: 0,
                 display: "grid",
-                gridTemplateColumns: "1fr 420px",
+                gridTemplateColumns: `1fr 6px ${playerWidth}px`,
                 overflow: "hidden",
               }}
             >
-              <div style={{ minHeight: 400, borderRight: "1px solid #21262d" }}>
+              <div style={{ minHeight: 400 }}>
                 <GraphView
                   nodes={nodes}
                   steps={steps}
-                  selectedSymbolId={selected?.symbolId ?? null}
+                  selectedSymbolId={focusedStep?.symbolId ?? selected?.symbolId ?? null}
                   onPick={onPick}
                   onZoom={onZoom}
                 />
               </div>
+              <div
+                onMouseDown={(e) => {
+                  dragRef.current = { startX: e.clientX, startW: playerWidth };
+                  const onMove = (ev: MouseEvent) => {
+                    if (!dragRef.current) return;
+                    const dx = dragRef.current.startX - ev.clientX;
+                    const w = Math.min(900, Math.max(280, dragRef.current.startW + dx));
+                    setPlayerWidth(w);
+                  };
+                  const onUp = () => {
+                    dragRef.current = null;
+                    window.removeEventListener("mousemove", onMove);
+                    window.removeEventListener("mouseup", onUp);
+                  };
+                  window.addEventListener("mousemove", onMove);
+                  window.addEventListener("mouseup", onUp);
+                }}
+                style={{
+                  cursor: "col-resize",
+                  background: "#21262d",
+                  borderLeft: "1px solid #161b22",
+                  borderRight: "1px solid #161b22",
+                }}
+                title="drag to resize"
+              />
               <div style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
                 <div
                   style={{ display: "flex", gap: 4, padding: 6, borderBottom: "1px solid #21262d" }}

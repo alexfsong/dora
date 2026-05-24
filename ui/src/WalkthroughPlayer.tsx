@@ -64,6 +64,7 @@ export function WalkthroughPlayer({
   const [cacheStatus, setCacheStatus] = useState<NarrationCacheStatus | null>(null);
   const [macro, setMacro] = useState<MacroResponse | null>(null);
   const [callSite, setCallSite] = useState<CallSiteSnippet | null>(null);
+  const [spineOpen, setSpineOpen] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -164,7 +165,13 @@ export function WalkthroughPlayer({
 
   return (
     <div style={{ display: "flex", height: "100%", minHeight: 320 }}>
-      <StepSpine steps={steps} idx={idx} onPick={setIdx} />
+      <StepSpine
+        steps={steps}
+        idx={idx}
+        onPick={setIdx}
+        open={spineOpen}
+        onToggle={() => setSpineOpen((s) => !s)}
+      />
       <div
         style={{
           flex: 1,
@@ -369,11 +376,31 @@ function StepSpine({
   steps,
   idx,
   onPick,
+  open,
+  onToggle,
 }: {
   steps: WalkthroughStep[];
   idx: number;
   onPick: (i: number) => void;
+  open: boolean;
+  onToggle: () => void;
 }): React.ReactElement {
+  if (!open) {
+    return (
+      <div
+        onClick={onToggle}
+        title={`expand path (${steps.length} steps)`}
+        style={{
+          width: 16, flex: "0 0 16px",
+          borderRight: "1px solid #21262d",
+          background: "#0d1117",
+          cursor: "pointer",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          color: "#6e7681", fontSize: 11,
+        }}
+      >▸</div>
+    );
+  }
   return (
     <div style={{
       width: 150, flex: "0 0 150px",
@@ -384,10 +411,16 @@ function StepSpine({
     }}>
       <div style={{
         padding: "8px 8px 4px",
+        display: "flex", alignItems: "center", justifyContent: "space-between",
         color: "#8b949e",
         textTransform: "uppercase", letterSpacing: 0.4, fontSize: 10,
       }}>
-        Path ({steps.length})
+        <span>Path ({steps.length})</span>
+        <span
+          onClick={onToggle}
+          title="collapse"
+          style={{ cursor: "pointer", color: "#6e7681" }}
+        >◂</span>
       </div>
       <ol style={{ margin: 0, padding: "0 0 8px", listStyle: "none" }}>
         {steps.map((s, i) => {

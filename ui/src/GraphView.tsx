@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   Background,
   Controls,
   ReactFlow,
+  ReactFlowProvider,
+  useReactFlow,
   type Edge,
   type Node,
   type NodeMouseHandler,
@@ -81,13 +83,22 @@ function buildEdges(steps: WalkthroughStep[]): Edge[] {
   return edges;
 }
 
-export function GraphView({
+export function GraphView(props: GraphViewProps): React.ReactElement {
+  return (
+    <ReactFlowProvider>
+      <GraphViewInner {...props} />
+    </ReactFlowProvider>
+  );
+}
+
+function GraphViewInner({
   nodes,
   steps,
   selectedSymbolId,
   onPick,
   onZoom,
 }: GraphViewProps): React.ReactElement {
+  const flow = useReactFlow();
   const stepBySymbol = useMemo(() => {
     const m = new Map<number, WalkthroughStep>();
     for (const s of steps) m.set(s.symbolId, s);
@@ -115,6 +126,15 @@ export function GraphView({
       })),
     [laidOutNodes]
   );
+
+  useEffect(() => {
+    if (selectedSymbolId == null) return;
+    const target = laidOutNodes.find((n) => Number.parseInt(n.id, 10) === selectedSymbolId);
+    if (!target) return;
+    const w = (target.width ?? 150) / 2;
+    const h = (target.height ?? 40) / 2;
+    flow.setCenter(target.position.x + w, target.position.y + h, { duration: 350, zoom: flow.getZoom() });
+  }, [selectedSymbolId, laidOutNodes, flow]);
 
   const handleClick: NodeMouseHandler = (_, n) => {
     const id = Number.parseInt(n.id, 10);
