@@ -5,6 +5,8 @@ import {
   refreshNarration,
   sha256Hex,
   streamNarration,
+  type MacroResponse,
+  type MacroSubsystem,
   type NarrationCacheStatus,
   type NarrationEvent,
   type WalkthroughStep,
@@ -54,7 +56,12 @@ export function WalkthroughPlayer({
   const [narr, setNarr] = useState<NarrationState>(EMPTY_NARR);
   const [streaming, setStreaming] = useState(false);
   const [cacheStatus, setCacheStatus] = useState<NarrationCacheStatus | null>(null);
+  const [macro, setMacro] = useState<MacroResponse | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    api.macro().then(setMacro).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     setIdx(0);
@@ -212,6 +219,13 @@ export function WalkthroughPlayer({
           borderBottom: "1px solid #21262d",
         }}
       >
+        {idx === 0 && (
+          <IntroCard
+            macro={macro}
+            entrySymbolId={steps[0]?.symbolId ?? null}
+            firstStepName={firstStepName(steps[0]?.span.filePath)}
+          />
+        )}
         <div style={{ padding: "8px 8px 0" }}>
           <SymbolCard symbolId={step.symbolId} onPickSymbol={onPickSymbol} />
         </div>
@@ -298,6 +312,85 @@ function mergeEvent(prev: NarrationState, e: NarrationEvent): NarrationState {
     return { ...prev, error: (e.data as { message: string }).message, done: true };
   }
   return prev;
+}
+
+const ROLE_COLORS: Record<string, { bg: string; fg: string }> = {
+  plumbing: { bg: "#1f3a52", fg: "#79c0ff" },
+  "command-surface": { bg: "#3a2e1f", fg: "#f0b429" },
+  adapter: { bg: "#2f1f3a", fg: "#d2a8ff" },
+  feature: { bg: "#1f3a2e", fg: "#7ee787" },
+  data: { bg: "#3a1f2e", fg: "#ffa198" },
+  "long-tail-fallback": { bg: "#21262d", fg: "#8b949e" },
+};
+
+function firstStepName(p: string | undefined): string | null {
+  if (!p) return null;
+  return p.split("/").pop() ?? p;
+}
+
+function findSubsystem(macro: MacroResponse | null, symbolId: number | null): MacroSubsystem | null {
+  if (!macro || symbolId == null) return null;
+  for (const s of macro.subsystems) {
+    if (s.memberIds.includes(symbolId)) return s;
+  }
+  for (const s of macro.subsystems) {
+    if (s.members.some((m) => m.id === symbolId)) return s;
+  }
+  return null;
+}
+
+function IntroCard({
+  macro,
+  entrySymbolId,
+  firstStepName,
+}: {
+  macro: MacroResponse | null;
+  entrySymbolId: number | null;
+  firstStepName: string | null;
+}): React.ReactElement {
+  const sub = findSubsystem(macro, entrySymbolId);
+  if (!sub) {
+    return (
+      <div style={{
+        margin: "8px 8px 0", padding: "6px 8px",
+        background: "#0d1117", border: "1px dashed #30363d", borderRadius: 4,
+        fontSize: 11, color: "#6e7681",
+      }}>
+        Starting walk{firstStepName ? ` at ${firstStepName}` : ""}. No macro subsystem context yet — run macro overview on Overview tab.
+      </div>
+    );
+  }
+  const color = ROLE_COLORS[sub.role] ?? { bg: "#21262d", fg: "#8b949e" };
+  return (
+    <div style={{
+      margin: "8px 8px 0", padding: "8px 10px",
+      background: "#0d1117",
+      border: "1px solid #21262d",
+      borderLeft: `3px solid ${color.fg}`,
+      borderRadius: 4,
+    }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+        <strong style={{ color: "#c9d1d9", fontSize: 13 }}>Entering {sub.name}</strong>
+        <span style={{
+          background: color.bg, color: color.fg,
+          padding: "1px 6px", borderRadius: 3, fontSize: 10, textTransform: "uppercase", letterSpacing: 0.4,
+        }}>{sub.role}</span>
+        {sub.topicProfile.length > 0 && (
+          <span style={{ color: "#6e7681", fontSize: 11 }}>{sub.topicProfile.join(" · ")}</span>
+        )}
+      </div>
+      {sub.purpose && (
+        <div style={{ marginTop: 4, color: "#8b949e", fontSize: 12, lineHeight: 1.4 }}>
+          {sub.purpose}
+        </div>
+      )}
+      {firstStepName && (
+        <div style={{ marginTop: 4, color: "#6e7681", fontSize: 11 }}>
+          First stop: <code style={{ color: "#79c0ff" }}>{firstStepName}</code>
+        </div>
+      )}
+    </div>
+  );
 }
 
 const btn: React.CSSProperties = {

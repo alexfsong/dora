@@ -1,12 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   api,
-  type OverviewResponse,
-  type OverviewSubsystem,
-  type OverviewSymbol,
-  type OverviewHotPath,
   type MacroResponse,
   type MacroSubsystem,
+  type RepoIdentity,
 } from "../api.js";
 
 export interface OverviewViewProps {
@@ -14,20 +11,10 @@ export interface OverviewViewProps {
 }
 
 export function OverviewView({ onPick }: OverviewViewProps): React.ReactElement {
-  const [data, setData] = useState<OverviewResponse | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [filter, setFilter] = useState("");
-  const [activeSubsystem, setActiveSubsystem] = useState<number | null>(null);
   const [macro, setMacro] = useState<MacroResponse | null>(null);
   const [macroErr, setMacroErr] = useState<string | null>(null);
   const [macroLoading, setMacroLoading] = useState(false);
-
-  useEffect(() => {
-    api
-      .overview()
-      .then(setData)
-      .catch((e: Error) => setErr(e.message));
-  }, []);
+  const [identity, setIdentity] = useState<RepoIdentity | null>(null);
 
   useEffect(() => {
     setMacroLoading(true);
@@ -36,6 +23,7 @@ export function OverviewView({ onPick }: OverviewViewProps): React.ReactElement 
       .then((m) => { setMacro(m); setMacroErr(null); })
       .catch((e: Error) => setMacroErr(e.message))
       .finally(() => setMacroLoading(false));
+    api.repoIdentity().then(setIdentity).catch(() => undefined);
   }, []);
 
   function refreshMacro(): void {
@@ -48,33 +36,9 @@ export function OverviewView({ onPick }: OverviewViewProps): React.ReactElement 
       .finally(() => setMacroLoading(false));
   }
 
-  const apiFiltered = useMemo(() => {
-    if (!data) return [];
-    const f = filter.trim().toLowerCase();
-    return data.apiSurface.filter((s) => {
-      if (activeSubsystem != null && s.community !== activeSubsystem) return false;
-      if (!f) return true;
-      return (
-        s.name.toLowerCase().includes(f) ||
-        s.fqName.toLowerCase().includes(f) ||
-        s.filePath.toLowerCase().includes(f)
-      );
-    });
-  }, [data, filter, activeSubsystem]);
-
-  if (err) return <div style={{ color: "#f85149", padding: 16 }}>{err}</div>;
-  if (!data) return <div style={{ padding: 16, color: "#8b949e" }}>loading overview…</div>;
-
   return (
     <div style={{ overflow: "auto", height: "100%", padding: "12px 18px" }}>
-      <header style={{ marginBottom: 14 }}>
-        <h2 style={{ margin: 0, fontSize: 18 }}>Where to start</h2>
-        <div style={{ color: "#8b949e", fontSize: 12, marginTop: 4 }}>
-          {data.filtered.kept} relevant symbols ({data.filtered.excluded} excluded as tests/examples) ·{" "}
-          {data.subsystems.length} subsystems · {data.apiSurface.length} API entries
-        </div>
-      </header>
-
+      <RepoHeader identity={identity} />
       <MacroSection
         macro={macro}
         loading={macroLoading}
@@ -82,223 +46,44 @@ export function OverviewView({ onPick }: OverviewViewProps): React.ReactElement 
         onPickSymbol={onPick}
         onRefresh={refreshMacro}
       />
-
-      <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: 24 }}>
-        {/* LEFT: subsystems + tour */}
-        <div>
-          <Section title="Take the tour">
-            <div style={{ color: "#8b949e", fontSize: 12, marginBottom: 6 }}>
-              Top API symbol from each major subsystem, in importance order. Click to walk.
-            </div>
-            <ol style={{ paddingLeft: 22, margin: 0 }}>
-              {data.tour.map((s, i) => (
-                <li key={s.id} style={{ marginBottom: 4 }}>
-                  <SymbolLink sym={s} onPick={onPick} />
-                  <span style={{ color: "#6e7681", marginLeft: 6, fontSize: 11 }}>step {i + 1}</span>
-                </li>
-              ))}
-            </ol>
-          </Section>
-
-          <Section title={`Subsystems (${data.subsystems.length})`}>
-            <div style={{ color: "#8b949e", fontSize: 12, marginBottom: 6 }}>
-              Click to filter API surface to this cluster. Click again to clear.
-            </div>
-            <ul className="dora-node-list" style={{ margin: 0 }}>
-              {data.subsystems.map((sub) => (
-                <SubsystemRow
-                  key={sub.id}
-                  sub={sub}
-                  active={activeSubsystem === sub.id}
-                  onClick={() =>
-                    setActiveSubsystem((cur) => (cur === sub.id ? null : sub.id))
-                  }
-                  onPickSymbol={onPick}
-                />
-              ))}
-            </ul>
-          </Section>
-        </div>
-
-        {/* RIGHT: API surface + hot paths */}
-        <div>
-          <Section title={`Public API surface (${apiFiltered.length}/${data.apiSurface.length})`}>
-            <input
-              type="text"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder="filter by name, file…"
-              style={{
-                width: "100%",
-                background: "#0d1117",
-                color: "#c9d1d9",
-                border: "1px solid #30363d",
-                borderRadius: 4,
-                padding: "4px 8px",
-                marginBottom: 6,
-                fontSize: 13,
-              }}
-            />
-            {activeSubsystem != null && (
-              <div style={{ fontSize: 11, color: "#8b949e", marginBottom: 4 }}>
-                filtered to subsystem #{activeSubsystem} —{" "}
-                <button
-                  style={miniBtn}
-                  onClick={() => setActiveSubsystem(null)}
-                >
-                  clear
-                </button>
-              </div>
-            )}
-            <ul className="dora-node-list" style={{ margin: 0, maxHeight: 280, overflow: "auto" }}>
-              {apiFiltered.slice(0, 50).map((s) => (
-                <li
-                  key={s.id}
-                  onClick={() => onPick(s.id)}
-                  style={{ cursor: "pointer" }}
-                  title={`${s.filePath}:${s.startLine}`}
-                >
-                  <span>
-                    <code style={{ color: "#79c0ff" }}>{s.name}</code>
-                    <span style={{ color: "#6e7681", fontSize: 11, marginLeft: 6 }}>
-                      {s.filePath.split("/").slice(-2).join("/")}
-                    </span>
-                  </span>
-                  <span className="dora-kind">{s.kind}</span>
-                </li>
-              ))}
-            </ul>
-          </Section>
-
-          <Section title={`Hot call paths (${data.hotPaths.length})`}>
-            <div style={{ color: "#8b949e", fontSize: 12, marginBottom: 6 }}>
-              Greedy descent from API symbols. Same-name dedup, cross-dir preferred. Click any step.
-            </div>
-            <ol style={{ paddingLeft: 22, margin: 0 }}>
-              {data.hotPaths.slice(0, 10).map((p, i) => (
-                <HotPathRow key={i} path={p} onPick={onPick} />
-              ))}
-            </ol>
-          </Section>
-        </div>
-      </div>
     </div>
   );
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}): React.ReactElement {
+function RepoHeader({ identity }: { identity: RepoIdentity | null }): React.ReactElement {
+  if (!identity) {
+    return <div style={{ marginBottom: 14, color: "#6e7681", fontSize: 12 }}>loading repo identity…</div>;
+  }
   return (
-    <section
-      style={{
-        background: "#0d1117",
-        border: "1px solid #21262d",
-        borderRadius: 6,
-        padding: 12,
-        marginBottom: 16,
-      }}
-    >
-      <h3 style={{ margin: "0 0 8px", fontSize: 13, color: "#c9d1d9", textTransform: "uppercase", letterSpacing: 0.5 }}>
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-function SubsystemRow({
-  sub,
-  active,
-  onClick,
-  onPickSymbol,
-}: {
-  sub: OverviewSubsystem;
-  active: boolean;
-  onClick: () => void;
-  onPickSymbol: (id: number) => void;
-}): React.ReactElement {
-  return (
-    <li
-      className={active ? "selected" : ""}
-      onClick={onClick}
-      style={{ cursor: "pointer", flexDirection: "column", alignItems: "stretch" }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <span>
-          <strong>{sub.dominantDir === "." ? "(repo root)" : sub.dominantDir}</strong>
-          <span style={{ color: "#8b949e", fontSize: 11, marginLeft: 8 }}>{sub.size} symbols</span>
+    <header style={{ marginBottom: 16, paddingBottom: 12, borderBottom: "1px solid #21262d" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+        <h2 style={{ margin: 0, fontSize: 20, color: "#c9d1d9" }}>{identity.name}</h2>
+        {identity.language && (
+          <span style={{
+            background: "#21262d", color: "#8b949e",
+            padding: "1px 7px", borderRadius: 3, fontSize: 10, textTransform: "uppercase", letterSpacing: 0.4,
+          }}>{identity.language}</span>
+        )}
+        <span style={{ color: "#6e7681", fontSize: 11 }}>
+          {identity.fileCount} files · {identity.symbolCount} symbols
         </span>
-        <span className="dora-kind">imp {(sub.totalPr * 100).toFixed(1)}</span>
-      </div>
-      <div style={{ fontSize: 12, color: "#8b949e", marginTop: 2 }}>
-        {sub.top.slice(0, 5).map((s, i) => (
-          <span key={s.id}>
-            {i > 0 && " · "}
-            <span
-              onClick={(e) => {
-                e.stopPropagation();
-                onPickSymbol(s.id);
-              }}
-              style={{ color: "#79c0ff", cursor: "pointer" }}
-            >
-              {s.name}
-            </span>
+        {identity.sources.length > 0 && (
+          <span style={{ color: "#484f58", fontSize: 10, marginLeft: "auto" }}>
+            sources: {identity.sources.join(", ")}
           </span>
-        ))}
+        )}
       </div>
-    </li>
-  );
-}
-
-function HotPathRow({
-  path,
-  onPick,
-}: {
-  path: OverviewHotPath;
-  onPick: (id: number) => void;
-}): React.ReactElement {
-  return (
-    <li style={{ marginBottom: 6, fontSize: 13, lineHeight: 1.5 }}>
-      {path.chain.map((s, i) => (
-        <span key={`${s.id}-${i}`}>
-          {i > 0 && <span style={{ color: "#6e7681" }}> → </span>}
-          <span
-            onClick={() => onPick(s.id)}
-            style={{ color: "#79c0ff", cursor: "pointer" }}
-            title={`${s.filePath}:${s.startLine}`}
-          >
-            {s.name}
-          </span>
-        </span>
-      ))}
-    </li>
-  );
-}
-
-function SymbolLink({
-  sym,
-  onPick,
-}: {
-  sym: OverviewSymbol;
-  onPick: (id: number) => void;
-}): React.ReactElement {
-  return (
-    <span>
-      <span
-        onClick={() => onPick(sym.id)}
-        style={{ color: "#79c0ff", cursor: "pointer", fontFamily: "monospace" }}
-      >
-        {sym.fqName}
-      </span>
-      <span style={{ color: "#6e7681", fontSize: 11, marginLeft: 6 }}>
-        {sym.filePath}:{sym.startLine}
-      </span>
-    </span>
+      {identity.description && (
+        <p style={{ margin: "6px 0 0", fontSize: 13, color: "#c9d1d9", lineHeight: 1.45 }}>
+          {identity.description}
+        </p>
+      )}
+      {!identity.description && identity.readme && (
+        <p style={{ margin: "6px 0 0", fontSize: 13, color: "#c9d1d9", lineHeight: 1.45 }}>
+          {identity.readme}
+        </p>
+      )}
+    </header>
   );
 }
 
@@ -358,6 +143,18 @@ function MacroSection({
     grouped.get(s.role)!.push(s);
   }
   const roleOrder = ["command-surface", "feature", "adapter", "plumbing", "data", "long-tail-fallback"];
+  for (const r of roleOrder) {
+    const arr = grouped.get(r);
+    if (arr) arr.sort((a, b) => b.members.length - a.members.length);
+  }
+  const readingOrder: MacroSubsystem[] = [];
+  for (const r of roleOrder) {
+    const arr = grouped.get(r);
+    if (arr) readingOrder.push(...arr);
+  }
+  const startHere = readingOrder[0] ?? null;
+  const readingNumber = new Map<string, number>();
+  readingOrder.forEach((s, i) => readingNumber.set(s.name, i + 1));
 
   return (
     <section style={{ marginBottom: 18, border: "1px solid #21262d", borderRadius: 6, padding: 12, background: "#0d1117" }}>
@@ -371,6 +168,26 @@ function MacroSection({
           </button>
         </div>
       </div>
+
+      {startHere && (
+        <div style={{
+          marginBottom: 10, padding: "8px 10px",
+          background: "#161b22",
+          border: "1px solid #21262d",
+          borderLeft: `3px solid ${(ROLE_COLORS[startHere.role] ?? { fg: "#79c0ff" }).fg}`,
+          borderRadius: 4,
+          fontSize: 12,
+        }}>
+          <strong style={{ color: "#c9d1d9" }}>Start here →</strong>{" "}
+          <code style={{ color: "#79c0ff" }}>{startHere.name}</code>
+          {startHere.purpose && (
+            <span style={{ color: "#8b949e" }}> · {startHere.purpose}</span>
+          )}
+          <div style={{ color: "#6e7681", fontSize: 11, marginTop: 2 }}>
+            Reading order below: command-surface → feature → adapter → plumbing → data.
+          </div>
+        </div>
+      )}
 
       {roleOrder.map((role) => {
         const subs = grouped.get(role);
@@ -393,6 +210,7 @@ function MacroSection({
                   expanded={expanded === s.name}
                   onToggle={() => setExpanded(expanded === s.name ? null : s.name)}
                   onPickSymbol={onPickSymbol}
+                  readingNumber={readingNumber.get(s.name) ?? null}
                 />
               ))}
             </div>
@@ -408,11 +226,13 @@ function MacroCard({
   expanded,
   onToggle,
   onPickSymbol,
+  readingNumber,
 }: {
   sub: MacroSubsystem;
   expanded: boolean;
   onToggle: () => void;
   onPickSymbol: (id: number) => void;
+  readingNumber: number | null;
 }): React.ReactElement {
   const sourceBadge = sub.source === "llm" ? "" : sub.source === "folder-fallback" ? " (dir)" : "";
   return (
@@ -425,8 +245,16 @@ function MacroCard({
       cursor: "pointer",
     }} onClick={onToggle}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <strong style={{ color: "#c9d1d9", fontSize: 13 }}>{sub.name}{sourceBadge}</strong>
-        <span style={{ color: "#6e7681", fontSize: 11 }}>{sub.members.length}</span>
+        <strong style={{ color: "#c9d1d9", fontSize: 13 }}>
+          {readingNumber != null && (
+            <span style={{
+              color: "#6e7681", fontSize: 11, marginRight: 6,
+              fontFamily: "monospace",
+            }}>#{readingNumber}</span>
+          )}
+          {sub.name}{sourceBadge}
+        </strong>
+        <span style={{ color: "#6e7681", fontSize: 11}}>{sub.members.length}</span>
       </div>
       {sub.topicProfile.length > 0 && (
         <div style={{ color: "#8b949e", fontSize: 11, marginTop: 2 }}>

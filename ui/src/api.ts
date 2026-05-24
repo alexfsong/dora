@@ -133,7 +133,22 @@ export const api = {
   symbolCard: (symbolId: number) => json<SymbolCard>(`/symbol/${symbolId}/card`),
   macro: (refresh = false) =>
     json<MacroResponse>(`/macro${refresh ? "?refresh=1" : ""}`),
+  repoIdentity: (refresh = false) =>
+    json<RepoIdentity>(`/repo-identity${refresh ? "?refresh=1" : ""}`),
 };
+
+export interface RepoIdentity {
+  name: string;
+  description: string | null;
+  language: string | null;
+  readme: string | null;
+  packageDescription: string | null;
+  sources: string[];
+  fileCount: number;
+  symbolCount: number;
+  generatedAt: number;
+  cached?: boolean;
+}
 
 export interface MacroMember {
   id: number;

@@ -10,19 +10,17 @@ import {
 import { GraphView } from "./GraphView.js";
 import { WalkthroughPlayer } from "./WalkthroughPlayer.js";
 import { ChatPanel } from "./ChatPanel.js";
-import { EntryPointsView } from "./views/EntryPointsView.js";
 import { ModuleGraphView } from "./views/ModuleGraphView.js";
 import { OverviewView } from "./views/OverviewView.js";
 import { SearchPalette } from "./SearchPalette.js";
 
 type Level = 1 | 2 | 3 | 4;
-type ViewId = "overview" | "c4" | "entry" | "modules";
+type ViewId = "overview" | "c4" | "modules";
 type RightTab = "walkthrough" | "chat";
 
 const VIEWS: { id: ViewId; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "c4", label: "C4 zoom" },
-  { id: "entry", label: "Entry points" },
   { id: "modules", label: "Modules" },
 ];
 
@@ -239,15 +237,6 @@ export function App(): JSX.Element {
         ) : view === "overview" ? (
           <section style={{ gridColumn: "1 / -1", overflow: "hidden" }}>
             <OverviewView
-              onPick={(id) => {
-                setView("c4");
-                onPick(id);
-              }}
-            />
-          </section>
-        ) : view === "entry" ? (
-          <section style={{ gridColumn: "1 / -1" }}>
-            <EntryPointsView
               onPick={(id) => {
                 setView("c4");
                 onPick(id);

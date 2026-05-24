@@ -87,6 +87,7 @@ export function buildScopedChatPrompt(input: PromptInput): {
     `# CONTEXT`,
     neighborBlock("Callers", input.callers),
     neighborBlock("Callees", input.callees),
+    input.moduleSummary ? `\nModule summary: ${input.moduleSummary}` : "",
     "",
     `# QUESTION`,
     input.userQuestion,
