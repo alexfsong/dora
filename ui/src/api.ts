@@ -142,7 +142,59 @@ export const api = {
   repoIdentity: (refresh = false) =>
     json<RepoIdentity>(`/repo-identity${refresh ? "?refresh=1" : ""}`),
   subsystemGraph: () => json<SubsystemGraphResponse>("/graph/subsystems"),
+  subsystemDrill: (name: string) =>
+    json<SubsystemDrillResponse>(`/graph/subsystem/${encodeURIComponent(name)}`),
+  directoryGraph: () => json<DirectoryGraphResponse>("/graph/directories"),
 };
+
+export interface SubsystemDrillMember {
+  symbolId: number;
+  name: string;
+  kind: string;
+  filePath: string;
+  pr: number;
+}
+
+export interface SubsystemDrillEdge {
+  from: number;
+  to: number;
+  kind: string;
+  count: number;
+}
+
+export interface SubsystemDrillGhost {
+  subsystem: string;
+  role: string;
+  edges: number;
+  direction: "in" | "out";
+}
+
+export interface SubsystemDrillResponse {
+  name: string;
+  role: string;
+  purpose: string;
+  members: SubsystemDrillMember[];
+  intraEdges: SubsystemDrillEdge[];
+  ghosts: SubsystemDrillGhost[];
+}
+
+export interface DirectoryGraphNode {
+  id: string;
+  name: string;
+  fileCount: number;
+  languages: string[];
+}
+
+export interface DirectoryGraphEdge {
+  from: string;
+  to: string;
+  count: number;
+}
+
+export interface DirectoryGraphResponse {
+  nodes: DirectoryGraphNode[];
+  edges: DirectoryGraphEdge[];
+}
 
 export interface SubsystemGraphNode {
   id: string;

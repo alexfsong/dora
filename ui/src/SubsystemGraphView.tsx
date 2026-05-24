@@ -13,9 +13,11 @@ import "@xyflow/react/dist/style.css";
 import dagre from "@dagrejs/dagre";
 import { api, type SubsystemGraphResponse, type SubsystemGraphNode } from "./api.js";
 import { roleColor } from "./roleColors.js";
+import { DirectoryGraphView } from "./DirectoryGraphView.js";
 
 export interface SubsystemGraphViewProps {
   readonly onSelectSubsystem: (sub: SubsystemGraphNode) => void;
+  readonly onDrillSubsystem?: (sub: SubsystemGraphNode) => void;
   readonly selectedSubsystemName: string | null;
 }
 
@@ -67,6 +69,7 @@ export function SubsystemGraphView(props: SubsystemGraphViewProps): React.ReactE
 
 function SubsystemGraphInner({
   onSelectSubsystem,
+  onDrillSubsystem,
   selectedSubsystemName,
 }: SubsystemGraphViewProps): React.ReactElement {
   const [data, setData] = useState<SubsystemGraphResponse | null>(null);
@@ -149,20 +152,21 @@ function SubsystemGraphInner({
     if (sub) onSelectSubsystem(sub);
   };
 
+  const handleDouble: NodeMouseHandler = (_, n) => {
+    const sub = subByName.get(n.id);
+    if (sub && onDrillSubsystem) onDrillSubsystem(sub);
+  };
+
   if (err) return <div style={{ padding: 12, color: "#f85149" }}>graph: {err}</div>;
   if (!data) return <div style={{ padding: 12, color: "#8b949e" }}>loading…</div>;
-  if (!data.available)
-    return (
-      <div style={{ padding: 12, color: "#8b949e" }}>
-        subsystem map unavailable. run <code>dora index</code> with macro spike enabled.
-      </div>
-    );
+  if (!data.available) return <DirectoryGraphView />;
 
   return (
     <ReactFlow
       nodes={styled}
       edges={edges}
       onNodeClick={handleClick}
+      onNodeDoubleClick={handleDouble}
       fitView
       proOptions={{ hideAttribution: true }}
     >

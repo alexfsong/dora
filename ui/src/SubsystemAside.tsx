@@ -6,13 +6,14 @@ export interface SubsystemAsideProps {
   readonly selectedName: string | null;
   readonly onSelectSubsystem: (name: string) => void;
   readonly onPickMember: (symbolId: number) => void;
+  readonly onDrillSubsystem?: (name: string) => void;
   readonly focusedSymbolId: number | null;
 }
 
 const MAX_VISIBLE_MEMBERS = 20;
 
 export function SubsystemAside(props: SubsystemAsideProps): React.ReactElement {
-  const { selectedName, onSelectSubsystem, onPickMember, focusedSymbolId } = props;
+  const { selectedName, onSelectSubsystem, onPickMember, onDrillSubsystem, focusedSymbolId } = props;
   const [macro, setMacro] = useState<MacroResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -39,6 +40,7 @@ export function SubsystemAside(props: SubsystemAsideProps): React.ReactElement {
             focusedSymbolId={focusedSymbolId}
             onClick={() => onSelectSubsystem(sub.name)}
             onPickMember={onPickMember}
+            {...(onDrillSubsystem ? { onDrill: () => onDrillSubsystem(sub.name) } : {})}
           />
         ))}
       </ul>
@@ -52,8 +54,9 @@ function SubsystemRow(props: {
   focusedSymbolId: number | null;
   onClick: () => void;
   onPickMember: (id: number) => void;
+  onDrill?: () => void;
 }): React.ReactElement {
-  const { sub, expanded, focusedSymbolId, onClick, onPickMember } = props;
+  const { sub, expanded, focusedSymbolId, onClick, onPickMember, onDrill } = props;
   const c = roleColor(sub.role);
   const members = [...sub.members]
     .sort((a, b) => b.pr - a.pr)
@@ -92,6 +95,24 @@ function SubsystemRow(props: {
         >
           {sub.purpose && (
             <li style={{ color: "#8b949e", fontStyle: "italic", marginBottom: 6 }}>{sub.purpose}</li>
+          )}
+          {onDrill && (
+            <li style={{ marginBottom: 6 }}>
+              <button
+                onClick={onDrill}
+                style={{
+                  background: "transparent",
+                  border: `1px solid ${c.fg}`,
+                  borderRadius: 4,
+                  color: c.fg,
+                  padding: "2px 6px",
+                  cursor: "pointer",
+                  fontSize: 11,
+                }}
+              >
+                drill into graph →
+              </button>
+            </li>
           )}
           {members.map((m) => {
             const focused = m.id === focusedSymbolId;

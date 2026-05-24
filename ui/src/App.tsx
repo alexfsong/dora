@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type JSX } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
 import {
   api,
   type GraphNode,
@@ -9,7 +9,9 @@ import {
 } from "./api.js";
 import { GraphView } from "./GraphView.js";
 import { SubsystemGraphView } from "./SubsystemGraphView.js";
+import { SubsystemDrillView } from "./SubsystemDrillView.js";
 import { SubsystemAside } from "./SubsystemAside.js";
+import { FilterChips, applyFilters, useNodeMeta, type ImplFilters } from "./FilterChips.js";
 import { WalkthroughPlayer } from "./WalkthroughPlayer.js";
 import { ChatPanel } from "./ChatPanel.js";
 import { OverviewView } from "./views/OverviewView.js";
@@ -43,6 +45,13 @@ export function App(): JSX.Element {
   const [playerWidth, setPlayerWidth] = useState(480);
   const dragRef = useRef<{ startX: number; startW: number } | null>(null);
   const [selectedSubsystemName, setSelectedSubsystemName] = useState<string | null>(null);
+  const [drillSubsystem, setDrillSubsystem] = useState<string | null>(null);
+  const [implFilters, setImplFilters] = useState<ImplFilters>({
+    subsystems: [],
+    roles: [],
+    dirs: [],
+    kinds: [],
+  });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -256,8 +265,12 @@ export function App(): JSX.Element {
           <>
             <SubsystemAside
               selectedName={selectedSubsystemName}
-              onSelectSubsystem={setSelectedSubsystemName}
+              onSelectSubsystem={(name) => {
+                setSelectedSubsystemName(name);
+                if (drillSubsystem) setDrillSubsystem(name);
+              }}
               onPickMember={onPick}
+              onDrillSubsystem={setDrillSubsystem}
               focusedSymbolId={focusedStep?.symbolId ?? selected?.symbolId ?? null}
             />
             <section
@@ -269,11 +282,55 @@ export function App(): JSX.Element {
                 overflow: "hidden",
               }}
             >
-              <div style={{ minHeight: 400 }}>
-                <SubsystemGraphView
-                  selectedSubsystemName={selectedSubsystemName}
-                  onSelectSubsystem={(sub) => setSelectedSubsystemName(sub.name)}
-                />
+              <div style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
+                <div
+                  style={{
+                    padding: "4px 8px",
+                    borderBottom: "1px solid #21262d",
+                    fontSize: 12,
+                    color: "#8b949e",
+                    display: "flex",
+                    gap: 6,
+                    alignItems: "center",
+                  }}
+                >
+                  {drillSubsystem ? (
+                    <>
+                      <button onClick={() => setDrillSubsystem(null)} style={btnStyle(false)}>
+                        ← Subsystems
+                      </button>
+                      <span style={{ color: "#6e7681" }}>›</span>
+                      <span style={{ color: "#e6edf3" }}>{drillSubsystem}</span>
+                      <span style={{ color: "#6e7681", marginLeft: 8 }}>
+                        ghost nodes link to cross-subsystem callers/callees
+                      </span>
+                    </>
+                  ) : (
+                    <span>Subsystems · click to select, double-click to drill in</span>
+                  )}
+                </div>
+                <div style={{ flex: 1, minHeight: 0 }}>
+                  {drillSubsystem ? (
+                    <SubsystemDrillView
+                      subsystemName={drillSubsystem}
+                      selectedSymbolId={focusedStep?.symbolId ?? selected?.symbolId ?? null}
+                      onPickMember={onPick}
+                      onPickGhost={(name) => {
+                        setSelectedSubsystemName(name);
+                        setDrillSubsystem(name);
+                      }}
+                    />
+                  ) : (
+                    <SubsystemGraphView
+                      selectedSubsystemName={selectedSubsystemName}
+                      onSelectSubsystem={(sub) => setSelectedSubsystemName(sub.name)}
+                      onDrillSubsystem={(sub) => {
+                        setSelectedSubsystemName(sub.name);
+                        setDrillSubsystem(sub.name);
+                      }}
+                    />
+                  )}
+                </div>
               </div>
               {divider}
               {rightPane}
@@ -282,46 +339,20 @@ export function App(): JSX.Element {
         )}
 
         {view === "implementation" && (
-          <>
-            <aside className="dora-side">
-              <div style={{ fontSize: 12, color: "#8b949e", marginBottom: 6 }}>
-                top {nodes.length} by PageRank
-              </div>
-              <ul className="dora-node-list">
-                {nodes.map((n) => (
-                  <li
-                    key={n.symbolId}
-                    className={selected?.symbolId === n.symbolId ? "selected" : ""}
-                    onClick={() => setSelected(n)}
-                  >
-                    <span>{n.name ?? `#${n.symbolId}`}</span>
-                    <span className="dora-kind">{n.kind}</span>
-                  </li>
-                ))}
-              </ul>
-            </aside>
-            <section
-              className="dora-content"
-              style={{
-                padding: 0,
-                display: "grid",
-                gridTemplateColumns: `1fr 6px ${playerWidth}px`,
-                overflow: "hidden",
-              }}
-            >
-              <div style={{ minHeight: 400 }}>
-                <GraphView
-                  nodes={nodes}
-                  steps={steps}
-                  selectedSymbolId={focusedStep?.symbolId ?? selected?.symbolId ?? null}
-                  onPick={onPick}
-                  onZoom={onZoom}
-                />
-              </div>
-              {divider}
-              {rightPane}
-            </section>
-          </>
+          <ImplementationPane
+            nodes={nodes}
+            selected={selected}
+            setSelected={setSelected}
+            steps={steps}
+            focusedSymbolId={focusedStep?.symbolId ?? selected?.symbolId ?? null}
+            onPick={onPick}
+            onZoom={onZoom}
+            playerWidth={playerWidth}
+            divider={divider}
+            rightPane={rightPane}
+            filters={implFilters}
+            setFilters={setImplFilters}
+          />
         )}
       </div>
 
@@ -337,6 +368,88 @@ export function App(): JSX.Element {
         </span>
       </footer>
     </div>
+  );
+}
+
+interface ImplPaneProps {
+  nodes: GraphNode[];
+  selected: GraphNode | null;
+  setSelected: (n: GraphNode) => void;
+  steps: WalkthroughStep[];
+  focusedSymbolId: number | null;
+  onPick: (id: number) => void;
+  onZoom: (step: WalkthroughStep) => void;
+  playerWidth: number;
+  divider: React.ReactElement;
+  rightPane: React.ReactElement;
+  filters: ImplFilters;
+  setFilters: (f: ImplFilters) => void;
+}
+
+function ImplementationPane(props: ImplPaneProps): React.ReactElement {
+  const {
+    nodes,
+    selected,
+    setSelected,
+    steps,
+    focusedSymbolId,
+    onPick,
+    onZoom,
+    playerWidth,
+    divider,
+    rightPane,
+    filters,
+    setFilters,
+  } = props;
+  const { metaById } = useNodeMeta(nodes);
+  const filtered = useMemo(() => applyFilters(nodes, filters, metaById), [nodes, filters, metaById]);
+
+  return (
+    <>
+      <aside className="dora-side">
+        <div style={{ fontSize: 12, color: "#8b949e", marginBottom: 6 }}>
+          {filtered.length === nodes.length
+            ? `top ${nodes.length} by PageRank`
+            : `${filtered.length} / ${nodes.length} after filter`}
+        </div>
+        <ul className="dora-node-list">
+          {filtered.map((n) => (
+            <li
+              key={n.symbolId}
+              className={selected?.symbolId === n.symbolId ? "selected" : ""}
+              onClick={() => setSelected(n)}
+            >
+              <span>{n.name ?? `#${n.symbolId}`}</span>
+              <span className="dora-kind">{n.kind}</span>
+            </li>
+          ))}
+        </ul>
+      </aside>
+      <section
+        className="dora-content"
+        style={{
+          padding: 0,
+          display: "grid",
+          gridTemplateColumns: `1fr 6px ${playerWidth}px`,
+          overflow: "hidden",
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
+          <FilterChips nodes={nodes} value={filters} onChange={setFilters} />
+          <div style={{ flex: 1, minHeight: 0 }}>
+            <GraphView
+              nodes={filtered}
+              steps={steps}
+              selectedSymbolId={focusedSymbolId}
+              onPick={onPick}
+              onZoom={onZoom}
+            />
+          </div>
+        </div>
+        {divider}
+        {rightPane}
+      </section>
+    </>
   );
 }
 
