@@ -1,6 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { existsSync, readFileSync } from "node:fs";
-import { resolve, basename } from "node:path";
+import { basename } from "node:path";
 import {
   narrate,
   hashContent,
@@ -9,39 +8,19 @@ import {
   type SpanInput,
 } from "@dora/llm";
 import type { ServerContext } from "../types.js";
-
-interface CachedMacroMember { id: number; filePath: string }
-interface CachedMacroSub { name: string; role: string; purpose: string; members: CachedMacroMember[] }
-interface CachedMacro { subsystems: CachedMacroSub[] }
-interface CachedIdentity { name: string; description: string | null }
-
-function readJson<T>(path: string): T | null {
-  if (!existsSync(path)) return null;
-  try { return JSON.parse(readFileSync(path, "utf8")) as T; } catch { return null; }
-}
+import { loadMacro, loadIdentity, subsystemForFile } from "../lib/macro-lookup.js";
 
 function deriveModuleSummary(ctx: ServerContext, filePath: string): string | undefined {
-  const macro = readJson<CachedMacro>(resolve(ctx.repoPath, ".dora", "macro.json"));
-  const ident = readJson<CachedIdentity>(resolve(ctx.repoPath, ".dora", "repo-identity.json"));
+  const macro = loadMacro(ctx.repoPath);
+  const ident = loadIdentity(ctx.repoPath);
   if (!macro && !ident) return undefined;
-
-  let subPart = "";
-  if (macro) {
-    let best: { sub: CachedMacroSub; n: number } | null = null;
-    for (const sub of macro.subsystems) {
-      const n = sub.members.filter((m) => m.filePath === filePath).length;
-      if (n > 0 && (!best || n > best.n)) best = { sub, n };
-    }
-    if (best) {
-      const purpose = best.sub.purpose ? ` — ${best.sub.purpose}` : "";
-      subPart = ` Subsystem: ${best.sub.name} (${best.sub.role})${purpose}.`;
-    }
-  }
-  let repoPart = "";
-  if (ident) {
-    const desc = ident.description ? ` — ${ident.description.slice(0, 240)}` : "";
-    repoPart = `Repo: ${ident.name}${desc}.`;
-  }
+  const sub = subsystemForFile(macro, filePath);
+  const subPart = sub
+    ? ` Subsystem: ${sub.name} (${sub.role})${sub.purpose ? ` — ${sub.purpose}` : ""}.`
+    : "";
+  const repoPart = ident
+    ? `Repo: ${ident.name}${ident.description ? ` — ${ident.description.slice(0, 240)}` : ""}.`
+    : "";
   const filePart = ` File: ${basename(filePath)}.`;
   const out = `${repoPart}${subPart}${filePart}`.trim();
   return out.length > 0 ? out : undefined;

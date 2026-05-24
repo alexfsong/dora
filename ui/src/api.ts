@@ -54,8 +54,14 @@ export interface WalkthroughStep {
     toSymbolId: number;
     kind: string;
     resolution: "static" | "inferred";
+    site?: SpanRef;
   };
   narrationRef?: string;
+  symbolName?: string;
+  symbolKind?: string;
+  subsystemName?: string;
+  subsystemRole?: string;
+  fromSymbolName?: string;
 }
 
 export interface WalkthroughResponse {

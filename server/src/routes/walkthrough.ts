@@ -6,6 +6,44 @@ import {
   type WalkthroughStep,
 } from "@dora/core";
 import type { ServerContext } from "../types.js";
+import { loadMacro, subsystemForSymbol, subsystemForFile } from "../lib/macro-lookup.js";
+
+interface EnrichedStep extends WalkthroughStep {
+  symbolName?: string;
+  symbolKind?: string;
+  subsystemName?: string;
+  subsystemRole?: string;
+  fromSymbolName?: string;
+}
+
+function enrichSteps(ctx: ServerContext, steps: ReadonlyArray<WalkthroughStep>): EnrichedStep[] {
+  if (steps.length === 0) return [];
+  const ids = new Set<number>();
+  for (const s of steps) {
+    ids.add(s.symbolId);
+    if (s.edge?.fromSymbolId) ids.add(s.edge.fromSymbolId);
+  }
+  const idList = [...ids];
+  const placeholders = idList.map(() => "?").join(",");
+  const rows = ctx.db
+    .prepare(`SELECT id, name, kind FROM symbols WHERE id IN (${placeholders})`)
+    .all(...idList) as { id: number; name: string; kind: string }[];
+  const byId = new Map<number, { name: string; kind: string }>();
+  for (const r of rows) byId.set(r.id, { name: r.name, kind: r.kind });
+
+  const macro = loadMacro(ctx.repoPath);
+  return steps.map((s) => {
+    const self = byId.get(s.symbolId);
+    const sub = subsystemForSymbol(macro, s.symbolId) ?? subsystemForFile(macro, s.span.filePath);
+    const fromSym = s.edge?.fromSymbolId ? byId.get(s.edge.fromSymbolId) : undefined;
+    return {
+      ...s,
+      ...(self ? { symbolName: self.name, symbolKind: self.kind } : {}),
+      ...(sub ? { subsystemName: sub.name, subsystemRole: sub.role } : {}),
+      ...(fromSym ? { fromSymbolName: fromSym.name } : {}),
+    };
+  });
+}
 
 interface WalkthroughQuery {
   maxDepth?: string;
@@ -59,7 +97,10 @@ export function registerWalkthroughRoutes(app: FastifyInstance, ctx: ServerConte
       };
 
       const { walkthrough, unreachablePins } = generateWalkthrough(ctx.db, symbolId, { knobs });
-      return { walkthrough, unreachablePins };
+      return {
+        walkthrough: { ...walkthrough, steps: enrichSteps(ctx, walkthrough.steps) },
+        unreachablePins,
+      };
     }
   );
 
@@ -74,6 +115,9 @@ export function registerWalkthroughRoutes(app: FastifyInstance, ctx: ServerConte
       await reply.code(409).send({ error: "zoom-unavailable", reason: result.failure.reason });
       return;
     }
-    return { walkthrough: result.child.walkthrough, unreachablePins: result.child.unreachablePins };
+    return {
+      walkthrough: { ...result.child.walkthrough, steps: enrichSteps(ctx, result.child.walkthrough.steps) },
+      unreachablePins: result.child.unreachablePins,
+    };
   });
 }

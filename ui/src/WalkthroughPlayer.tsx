@@ -21,6 +21,12 @@ export interface WalkthroughPlayerProps {
   readonly onPickSymbol?: ((id: number) => void) | undefined;
 }
 
+interface CallSiteSnippet {
+  filePath: string;
+  startLine: number;
+  text: string;
+}
+
 interface NarrationState {
   text: string;
   citations: { path: string; startLine: number; endLine: number }[];
@@ -57,11 +63,27 @@ export function WalkthroughPlayer({
   const [streaming, setStreaming] = useState(false);
   const [cacheStatus, setCacheStatus] = useState<NarrationCacheStatus | null>(null);
   const [macro, setMacro] = useState<MacroResponse | null>(null);
+  const [callSite, setCallSite] = useState<CallSiteSnippet | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     api.macro().then(setMacro).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    const step = steps[idx];
+    setCallSite(null);
+    const site = step?.edge?.site;
+    if (!site) return;
+    let aborted = false;
+    api
+      .source(site.filePath, site.startLine, site.startLine, 0)
+      .then((src) => {
+        if (!aborted) setCallSite({ filePath: site.filePath, startLine: site.startLine, text: src.text });
+      })
+      .catch(() => undefined);
+    return () => { aborted = true; };
+  }, [idx, steps]);
 
   useEffect(() => {
     setIdx(0);
@@ -135,107 +157,106 @@ export function WalkthroughPlayer({
   if (!step) return <div style={{ padding: 12, color: "#8b949e" }}>No steps.</div>;
 
   const inferred = step.edge?.resolution === "inferred";
+  const prev = idx > 0 ? steps[idx - 1] : undefined;
+  const next = idx < steps.length - 1 ? steps[idx + 1] : undefined;
+  const role = step.subsystemRole;
+  const roleColor = role ? ROLE_COLORS[role] ?? { bg: "#21262d", fg: "#8b949e" } : null;
 
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateRows: "auto auto 1fr auto",
-        height: "100%",
-        minHeight: 320,
-      }}
-    >
-      <div style={{ padding: 8, display: "flex", gap: 8, alignItems: "center" }}>
-        <button onClick={() => setIdx((i) => Math.max(0, i - 1))} disabled={idx === 0} style={btn}>
-          ◀ prev
-        </button>
-        <span style={{ color: "#8b949e" }}>
-          step {idx + 1} / {steps.length} · depth {step.depth} · {step.level}
-        </span>
-        <button
-          onClick={() => setIdx((i) => Math.min(steps.length - 1, i + 1))}
-          disabled={idx >= steps.length - 1}
-          style={btn}
-        >
-          next ▶
-        </button>
-        {inferred && (
-          <span
-            style={{
-              marginLeft: 8,
-              background: "#553c0c",
-              color: "#f0b429",
-              padding: "2px 6px",
-              borderRadius: 4,
-              fontSize: 11,
-            }}
-          >
-            inferred edge
-          </span>
-        )}
-        {step.pinned && (
-          <span
-            style={{
-              background: "#1f3a52",
-              color: "#58a6ff",
-              padding: "2px 6px",
-              borderRadius: 4,
-              fontSize: 11,
-            }}
-          >
-            pinned
-          </span>
-        )}
-        {cacheStatus?.stale && (
-          <span
-            title="cached narration was generated against an older version of this source"
-            style={{
-              background: "#5c1f1f",
-              color: "#ff7b72",
-              padding: "2px 6px",
-              borderRadius: 4,
-              fontSize: 11,
-            }}
-          >
-            stale
-          </span>
-        )}
-      </div>
-
-      <div style={{ padding: "0 8px 8px", color: "#8b949e", fontSize: 12 }}>
-        <code>{step.span.filePath}</code>:{step.span.startLine}-{step.span.endLine}
-        {step.edge && (
-          <>
-            {" "}
-            · {step.edge.kind} from #{step.edge.fromSymbolId}
-          </>
-        )}
-      </div>
-
+    <div style={{ display: "flex", height: "100%", minHeight: 320 }}>
+      <StepSpine steps={steps} idx={idx} onPick={setIdx} />
       <div
         style={{
-          overflow: "auto",
-          borderTop: "1px solid #21262d",
-          borderBottom: "1px solid #21262d",
+          flex: 1,
+          minWidth: 0,
+          display: "grid",
+          gridTemplateRows: "auto 1fr auto auto",
+          height: "100%",
         }}
       >
-        {idx === 0 && (
-          <IntroCard
-            macro={macro}
-            entrySymbolId={steps[0]?.symbolId ?? null}
-            firstStepName={firstStepName(steps[0]?.span.filePath)}
-          />
-        )}
-        <div style={{ padding: "8px 8px 0" }}>
-          <SymbolCard symbolId={step.symbolId} onPickSymbol={onPickSymbol} />
+        <div style={{ padding: "8px 10px", borderBottom: "1px solid #21262d" }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ color: "#6e7681", fontSize: 11, fontFamily: "monospace" }}>
+              #{idx + 1}/{steps.length}
+            </span>
+            <code style={{ color: "#c9d1d9", fontSize: 15, fontWeight: 600 }}>
+              {step.symbolName ?? `symbol #${step.symbolId}`}
+            </code>
+            {step.symbolKind && (
+              <span style={{ color: "#6e7681", fontSize: 11 }}>{step.symbolKind}</span>
+            )}
+            {step.subsystemName && roleColor && (
+              <span style={{
+                background: roleColor.bg, color: roleColor.fg,
+                padding: "1px 7px", borderRadius: 3, fontSize: 10,
+                textTransform: "uppercase", letterSpacing: 0.4,
+              }}>{step.subsystemName} · {step.subsystemRole}</span>
+            )}
+            {inferred && (
+              <span style={{ background: "#553c0c", color: "#f0b429", padding: "1px 6px", borderRadius: 3, fontSize: 10 }}>
+                inferred
+              </span>
+            )}
+            {step.pinned && (
+              <span style={{ background: "#1f3a52", color: "#58a6ff", padding: "1px 6px", borderRadius: 3, fontSize: 10 }}>
+                pinned
+              </span>
+            )}
+            {cacheStatus?.stale && (
+              <span title="cached narration is older than current source"
+                style={{ background: "#5c1f1f", color: "#ff7b72", padding: "1px 6px", borderRadius: 3, fontSize: 10 }}>
+                stale
+              </span>
+            )}
+          </div>
+          {step.edge && (
+            <div style={{ color: "#8b949e", fontSize: 12, marginTop: 4 }}>
+              arrived via <code style={{ color: "#d2a8ff" }}>{step.edge.kind}</code>
+              {step.fromSymbolName && (
+                <> from <code style={{ color: "#79c0ff" }}>{step.fromSymbolName}</code></>
+              )}
+            </div>
+          )}
+          <div style={{ color: "#6e7681", fontSize: 11, marginTop: 4 }}>
+            <code>{step.span.filePath}</code>:{step.span.startLine}-{step.span.endLine} · depth {step.depth} · {step.level}
+          </div>
         </div>
-        <SourcePanel
-          filePath={step.span.filePath}
-          startLine={step.span.startLine}
-          endLine={step.span.endLine}
-          contextLines={4}
-        />
-      </div>
+
+        <div style={{ overflow: "auto" }}>
+          {idx === 0 && (
+            <IntroCard
+              macro={macro}
+              entrySymbolId={steps[0]?.symbolId ?? null}
+              firstStepName={firstStepName(steps[0]?.span.filePath)}
+            />
+          )}
+          {callSite && step.edge && (
+            <div style={{
+              margin: "8px 8px 0", padding: "6px 10px",
+              background: "#0d1117", border: "1px solid #21262d",
+              borderLeft: "3px solid #d2a8ff", borderRadius: 4,
+              fontSize: 11,
+            }}>
+              <div style={{ color: "#8b949e", marginBottom: 2 }}>
+                call site in <code style={{ color: "#79c0ff" }}>{shortPath(callSite.filePath)}</code>:{callSite.startLine}
+                {step.fromSymbolName && <> · inside <code style={{ color: "#79c0ff" }}>{step.fromSymbolName}</code></>}
+              </div>
+              <pre style={{
+                margin: 0, fontSize: 12, color: "#c9d1d9",
+                whiteSpace: "pre-wrap", lineHeight: 1.4,
+              }}>{callSite.text.replace(/\n+$/, "")}</pre>
+            </div>
+          )}
+          <div style={{ padding: "8px 8px 0" }}>
+            <SymbolCard symbolId={step.symbolId} onPickSymbol={onPickSymbol} />
+          </div>
+          <SourcePanel
+            filePath={step.span.filePath}
+            startLine={step.span.startLine}
+            endLine={step.span.endLine}
+            contextLines={4}
+          />
+        </div>
 
       <div style={{ padding: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
@@ -274,8 +295,38 @@ export function WalkthroughPlayer({
           </ul>
         )}
       </div>
+
+      <div style={{
+        padding: 8, borderTop: "1px solid #21262d",
+        display: "flex", gap: 8, alignItems: "center",
+      }}>
+        <button
+          onClick={() => setIdx((i) => Math.max(0, i - 1))}
+          disabled={idx === 0}
+          style={{ ...btn, minWidth: 0, flex: "0 1 auto" }}
+          title={prev ? `back to ${prev.symbolName ?? "step " + idx}` : "no previous step"}
+        >
+          ◀ {prev?.symbolName ?? "prev"}
+        </button>
+        <span style={{ flex: 1, color: "#6e7681", fontSize: 11, textAlign: "center" }}>
+          {next?.edge?.kind ? `next via ${next.edge.kind}` : `step ${idx + 1} / ${steps.length}`}
+        </span>
+        <button
+          onClick={() => setIdx((i) => Math.min(steps.length - 1, i + 1))}
+          disabled={idx >= steps.length - 1}
+          style={{ ...btn, minWidth: 0, flex: "0 1 auto" }}
+          title={next ? `forward to ${next.symbolName ?? "step " + (idx + 2)}` : "no next step"}
+        >
+          {next?.symbolName ?? "next"} ▶
+        </button>
+      </div>
+      </div>
     </div>
   );
+}
+
+function shortPath(p: string): string {
+  return p.split("/").slice(-2).join("/");
 }
 
 function mergeEvent(prev: NarrationState, e: NarrationEvent): NarrationState {
@@ -312,6 +363,64 @@ function mergeEvent(prev: NarrationState, e: NarrationEvent): NarrationState {
     return { ...prev, error: (e.data as { message: string }).message, done: true };
   }
   return prev;
+}
+
+function StepSpine({
+  steps,
+  idx,
+  onPick,
+}: {
+  steps: WalkthroughStep[];
+  idx: number;
+  onPick: (i: number) => void;
+}): React.ReactElement {
+  return (
+    <div style={{
+      width: 150, flex: "0 0 150px",
+      borderRight: "1px solid #21262d",
+      overflow: "auto",
+      background: "#0d1117",
+      fontSize: 11,
+    }}>
+      <div style={{
+        padding: "8px 8px 4px",
+        color: "#8b949e",
+        textTransform: "uppercase", letterSpacing: 0.4, fontSize: 10,
+      }}>
+        Path ({steps.length})
+      </div>
+      <ol style={{ margin: 0, padding: "0 0 8px", listStyle: "none" }}>
+        {steps.map((s, i) => {
+          const role = s.subsystemRole;
+          const color = role ? ROLE_COLORS[role] ?? { bg: "#21262d", fg: "#8b949e" } : { bg: "#21262d", fg: "#6e7681" };
+          const active = i === idx;
+          return (
+            <li
+              key={s.id}
+              onClick={() => onPick(i)}
+              style={{
+                padding: "4px 8px 4px 6px",
+                cursor: "pointer",
+                background: active ? "#161b22" : "transparent",
+                borderLeft: `3px solid ${active ? color.fg : "transparent"}`,
+                display: "flex", gap: 6, alignItems: "center",
+                whiteSpace: "nowrap", overflow: "hidden",
+              }}
+              title={`${s.symbolName ?? "?"}${s.subsystemName ? " · " + s.subsystemName : ""}`}
+            >
+              <span style={{
+                width: 8, height: 8, borderRadius: 4,
+                background: color.fg, flex: "0 0 8px",
+              }} />
+              <span style={{ color: active ? "#c9d1d9" : "#8b949e", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {s.symbolName ?? `step ${i + 1}`}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
 }
 
 const ROLE_COLORS: Record<string, { bg: string; fg: string }> = {
