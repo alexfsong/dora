@@ -21,10 +21,21 @@ const STRICT_NOTE =
 
 function neighborBlock(label: string, refs: ReadonlyArray<NeighborRef>): string {
   if (refs.length === 0) return `${label}: (none)`;
-  const lines = refs.map(
-    (r) => `- ${r.filePath}:${r.line} \`${r.name}\`${r.signature ? ` — ${r.signature}` : ""}`
-  );
+  const lines = refs.map((r) => {
+    const head = `- ${r.filePath}:${r.line} \`${r.name}\`${r.kind ? ` (${r.kind})` : ""}`;
+    const sig = r.signature ? `\n    sig: ${r.signature}` : "";
+    const doc = r.docLine ? `\n    doc: ${r.docLine}` : "";
+    return head + sig + doc;
+  });
   return `${label}:\n${lines.join("\n")}`;
+}
+
+function walkPositionBlock(wp: PromptInput["walkPosition"]): string {
+  if (!wp) return "";
+  const parts: string[] = [`Walk position: step ${wp.idx + 1} of ${wp.total}`];
+  if (wp.prevName) parts.push(`prior: \`${wp.prevName}\``);
+  if (wp.nextName) parts.push(`next: \`${wp.nextName}\``);
+  return parts.join(" · ");
 }
 
 function detectLang(filePath: string): string {
@@ -56,6 +67,13 @@ export function buildNodeNarrationPrompt(input: PromptInput): {
     `# CONTEXT`,
     neighborBlock("Callers", input.callers),
     neighborBlock("Callees", input.callees),
+    input.references && input.references.length > 0
+      ? neighborBlock("Symbols referenced in SPAN", input.references)
+      : "",
+    input.siblings && input.siblings.length > 0
+      ? neighborBlock("Sibling symbols (same subsystem)", input.siblings)
+      : "",
+    input.walkPosition ? walkPositionBlock(input.walkPosition) : "",
     input.docComment ? `\nDoc comment (from source):\n${input.docComment}` : "",
     input.moduleSummary ? `\nModule summary: ${input.moduleSummary}` : "",
     "",
@@ -88,6 +106,13 @@ export function buildScopedChatPrompt(input: PromptInput): {
     `# CONTEXT`,
     neighborBlock("Callers", input.callers),
     neighborBlock("Callees", input.callees),
+    input.references && input.references.length > 0
+      ? neighborBlock("Symbols referenced in SPAN", input.references)
+      : "",
+    input.siblings && input.siblings.length > 0
+      ? neighborBlock("Sibling symbols (same subsystem)", input.siblings)
+      : "",
+    input.walkPosition ? walkPositionBlock(input.walkPosition) : "",
     input.docComment ? `\nDoc comment (from source):\n${input.docComment}` : "",
     input.moduleSummary ? `\nModule summary: ${input.moduleSummary}` : "",
     "",

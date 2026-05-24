@@ -36,6 +36,8 @@ interface NarrationState {
   promptVersion: string;
   done: boolean;
   error?: string;
+  degradedReason?: string;
+  failures?: { reason: string; path: string; startLine: number; endLine: number }[];
 }
 
 const EMPTY_NARR: NarrationState = {
@@ -130,6 +132,8 @@ export function WalkthroughPlayer({
       try {
         if (forceRefresh) await refreshNarration(step.id);
         const src = await api.source(step.span.filePath, step.span.startLine, step.span.endLine, 0);
+        const prev = idx > 0 ? steps[idx - 1] : undefined;
+        const next = idx < steps.length - 1 ? steps[idx + 1] : undefined;
         await streamNarration(
           {
             stepOrSymbolId: step.id,
@@ -138,6 +142,12 @@ export function WalkthroughPlayer({
               startLine: step.span.startLine,
               endLine: step.span.endLine,
               text: src.text,
+            },
+            walkPosition: {
+              idx,
+              total: steps.length,
+              ...(prev?.symbolName ? { prevName: prev.symbolName } : {}),
+              ...(next?.symbolName ? { nextName: next.symbolName } : {}),
             },
           },
           (e: NarrationEvent) => {
@@ -152,7 +162,7 @@ export function WalkthroughPlayer({
         setStreaming(false);
       }
     },
-    [step]
+    [step, idx, steps]
   );
 
   if (!step) return <div style={{ padding: 12, color: "#8b949e" }}>No steps.</div>;
@@ -280,13 +290,45 @@ export function WalkthroughPlayer({
             </button>
           )}
           {narr.done && (
-            <span style={{ color: narr.status === "ok" ? "#3fb950" : "#f0b429", fontSize: 11 }}>
+            <span style={{ color: narr.status === "verified" ? "#3fb950" : "#f0b429", fontSize: 11 }}>
               {narr.status} · {narr.modelId || "?"} · prompt v{narr.promptVersion || "?"} ·{" "}
               {narr.attempts} attempt(s)
             </span>
           )}
         </div>
         {narr.error && <div style={{ color: "#f85149" }}>{narr.error}</div>}
+        {narr.status === "degraded" && (narr.degradedReason || narr.failures?.length) && (
+          <div
+            style={{
+              marginTop: 4,
+              padding: "6px 8px",
+              background: "#3a1f1f",
+              borderLeft: "3px solid #f85149",
+              fontSize: 11,
+              color: "#ffa198",
+            }}
+          >
+            <strong>citation post-check rejected this narration</strong>
+            {narr.degradedReason && (
+              <div style={{ marginTop: 2 }}>
+                primary reason: <code>{narr.degradedReason}</code>
+              </div>
+            )}
+            {narr.failures && narr.failures.length > 0 && (
+              <ul style={{ margin: "4px 0 0 0", paddingLeft: 16 }}>
+                {narr.failures.slice(0, 4).map((f, i) => (
+                  <li key={i}>
+                    <code>{f.reason}</code> at {f.path}:{f.startLine}-{f.endLine}
+                  </li>
+                ))}
+                {narr.failures.length > 4 && <li>+{narr.failures.length - 4} more</li>}
+              </ul>
+            )}
+            <div style={{ marginTop: 4, color: "#8b949e" }}>
+              Click <em>refresh</em> after edits, or open <em>chat</em> to ask scoped questions.
+            </div>
+          </div>
+        )}
         {narr.text && (
           <div style={{ whiteSpace: "pre-wrap", fontSize: 13, lineHeight: "18px" }}>
             {narr.text}
@@ -348,7 +390,17 @@ function mergeEvent(prev: NarrationState, e: NarrationEvent): NarrationState {
     };
   }
   if (e.type === "postcheck") {
-    return { ...prev, status: (e.data as { status: string }).status };
+    const d = e.data as {
+      status: string;
+      degradedReason?: string;
+      failures?: NarrationState["failures"];
+    };
+    return {
+      ...prev,
+      status: d.status,
+      ...(d.degradedReason ? { degradedReason: d.degradedReason } : {}),
+      ...(d.failures ? { failures: d.failures } : {}),
+    };
   }
   if (e.type === "done") {
     const d = e.data as {
@@ -356,6 +408,7 @@ function mergeEvent(prev: NarrationState, e: NarrationEvent): NarrationState {
       modelId: string;
       promptVersion: string;
       attempts: number;
+      degradedReason?: string;
     };
     return {
       ...prev,
@@ -363,6 +416,7 @@ function mergeEvent(prev: NarrationState, e: NarrationEvent): NarrationState {
       modelId: d.modelId,
       promptVersion: d.promptVersion,
       attempts: d.attempts,
+      ...(d.degradedReason ? { degradedReason: d.degradedReason } : {}),
       done: true,
     };
   }

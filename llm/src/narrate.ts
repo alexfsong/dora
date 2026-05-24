@@ -25,6 +25,7 @@ export interface NarrationResult {
   readonly attempts: number;
   readonly citations: CitationCheckResult["citations"];
   readonly degradedReason?: string;
+  readonly failures?: CitationCheckResult["failures"];
 }
 
 export interface NarrateOptions extends CitationCheckOptions {
@@ -163,7 +164,10 @@ export async function narrate(
   const reason =
     second.check.failures[0]?.reason ??
     (second.check.citations.length === 0 ? "no-citations" : "unknown");
-  const fallback = degraded(input.span, modelId, reason);
+  const fallback: NarrationResult = {
+    ...degraded(input.span, modelId, reason),
+    failures: second.check.failures,
+  };
   if (opts.cache) {
     putNarration(
       opts.cache.db,
@@ -213,5 +217,5 @@ export async function chat(
   const reason =
     second.check.failures[0]?.reason ??
     (second.check.citations.length === 0 ? "no-citations" : "unknown");
-  return degraded(input.span, modelId, reason);
+  return { ...degraded(input.span, modelId, reason), failures: second.check.failures };
 }

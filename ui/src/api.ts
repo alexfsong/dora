@@ -389,6 +389,19 @@ export interface NarrationEvent {
 export interface NarrationPayload {
   stepOrSymbolId: string;
   span: { filePath: string; startLine: number; endLine: number; text: string };
+  walkPosition?: {
+    idx: number;
+    total: number;
+    prevName?: string;
+    nextName?: string;
+  };
+}
+
+export interface NarrationFailure {
+  reason: string;
+  path: string;
+  startLine: number;
+  endLine: number;
 }
 
 async function streamSse(

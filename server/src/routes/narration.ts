@@ -4,11 +4,26 @@ import {
   narrate,
   hashContent,
   clearNarrationCache,
+  type NeighborRef,
   type PromptInput,
   type SpanInput,
+  type WalkPosition,
 } from "@dora/llm";
 import type { ServerContext } from "../types.js";
-import { loadMacro, loadIdentity, subsystemForFile } from "../lib/macro-lookup.js";
+import { loadMacro, loadIdentity, subsystemForFile, subsystemForSymbol } from "../lib/macro-lookup.js";
+import {
+  fetchSymbolDigests,
+  findSymbolBySpan,
+  neighborCallees,
+  neighborCallers,
+  resolveReferencedSymbols,
+  type SymbolDigest,
+} from "../lib/digest.js";
+
+const MAX_CALLERS = 5;
+const MAX_CALLEES = 5;
+const MAX_REFS = 5;
+const MAX_SIBLINGS = 4;
 
 function deriveModuleSummary(ctx: ServerContext, filePath: string): string | undefined {
   const macro = loadMacro(ctx.repoPath);
@@ -38,6 +53,7 @@ interface NarrationBody {
   callees?: PromptInput["callees"];
   moduleSummary?: string;
   docComment?: string;
+  walkPosition?: WalkPosition;
 }
 
 function lookupDocComment(ctx: ServerContext, span: SpanInput): string | undefined {
@@ -52,6 +68,65 @@ function lookupDocComment(ctx: ServerContext, span: SpanInput): string | undefin
     )
     .get(span.filePath, span.startLine, span.endLine) as { docComment: string | null } | undefined;
   return row?.docComment ?? undefined;
+}
+
+function digestToRef(d: SymbolDigest): NeighborRef {
+  return {
+    filePath: d.filePath,
+    line: d.line,
+    name: d.name,
+    kind: d.kind,
+    ...(d.signature ? { signature: d.signature } : {}),
+    ...(d.docLine ? { docLine: d.docLine } : {}),
+  };
+}
+
+interface BuiltContext {
+  callers: NeighborRef[];
+  callees: NeighborRef[];
+  references: NeighborRef[];
+  siblings: NeighborRef[];
+  selfId?: number;
+}
+
+function buildContext(ctx: ServerContext, span: SpanInput): BuiltContext {
+  const self = findSymbolBySpan(ctx.db, span.filePath, span.startLine, span.endLine);
+  const selfId = self?.id;
+  const usedIds = new Set<number>();
+  if (selfId) usedIds.add(selfId);
+
+  const callers = selfId ? neighborCallers(ctx.db, selfId, MAX_CALLERS) : [];
+  for (const id of callers) usedIds.add(id);
+  const callees = selfId ? neighborCallees(ctx.db, selfId, MAX_CALLEES) : [];
+  for (const id of callees) usedIds.add(id);
+
+  const refs = resolveReferencedSymbols(ctx.db, span.text, [...usedIds], MAX_REFS);
+  for (const id of refs) usedIds.add(id);
+
+  let siblings: number[] = [];
+  if (selfId) {
+    const macro = loadMacro(ctx.repoPath);
+    const sub = subsystemForSymbol(macro, selfId);
+    if (sub) {
+      siblings = sub.members
+        .filter((m) => !usedIds.has(m.id))
+        .slice(0, MAX_SIBLINGS * 2)
+        .map((m) => m.id);
+    }
+  }
+
+  const callerDigests = fetchSymbolDigests(ctx.db, ctx.repoPath, callers);
+  const calleeDigests = fetchSymbolDigests(ctx.db, ctx.repoPath, callees);
+  const refDigests = fetchSymbolDigests(ctx.db, ctx.repoPath, refs);
+  const sibDigests = fetchSymbolDigests(ctx.db, ctx.repoPath, siblings).slice(0, MAX_SIBLINGS);
+
+  return {
+    callers: callerDigests.map(digestToRef),
+    callees: calleeDigests.map(digestToRef),
+    references: refDigests.map(digestToRef),
+    siblings: sibDigests.map(digestToRef),
+    ...(selfId !== undefined ? { selfId } : {}),
+  };
 }
 
 interface ChatBody extends NarrationBody {
@@ -137,10 +212,20 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
     const moduleSummary =
       req.body.moduleSummary ?? deriveModuleSummary(ctx, req.body.span.filePath);
     const docComment = req.body.docComment ?? lookupDocComment(ctx, req.body.span);
+
+    const userCallers = req.body.callers;
+    const userCallees = req.body.callees;
+    const built = !userCallers && !userCallees ? buildContext(ctx, req.body.span) : null;
+
     const input: PromptInput = {
       span: req.body.span,
-      callers: req.body.callers ?? [],
-      callees: req.body.callees ?? [],
+      callers: userCallers ?? built?.callers ?? [],
+      callees: userCallees ?? built?.callees ?? [],
+      ...(built?.references && built.references.length > 0
+        ? { references: built.references }
+        : {}),
+      ...(built?.siblings && built.siblings.length > 0 ? { siblings: built.siblings } : {}),
+      ...(req.body.walkPosition ? { walkPosition: req.body.walkPosition } : {}),
       ...(moduleSummary ? { moduleSummary } : {}),
       ...(docComment ? { docComment } : {}),
     };
@@ -148,8 +233,6 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
       const result = await narrate(ctx.llm, input, {
         cache: { db: ctx.db, stepOrSymbolId: req.body.stepOrSymbolId },
       });
-      // No mid-stream tokens yet (provider.complete is non-streaming for ClaudeCli + Ollama).
-      // Emit the full text as a single token event so the client SSE shape is stable.
       writeSse(reply, "token", { text: result.text });
       for (const c of result.citations) {
         writeSse(reply, "citation", {
@@ -158,12 +241,26 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
           endLine: c.endLine,
         });
       }
-      writeSse(reply, "postcheck", { status: result.status });
+      writeSse(reply, "postcheck", {
+        status: result.status,
+        ...(result.degradedReason ? { degradedReason: result.degradedReason } : {}),
+        ...(result.failures
+          ? {
+              failures: result.failures.map((f) => ({
+                reason: f.reason,
+                path: f.citation.filePath,
+                startLine: f.citation.startLine,
+                endLine: f.citation.endLine,
+              })),
+            }
+          : {}),
+      });
       writeSse(reply, "done", {
         attempts: result.attempts,
         modelId: result.modelId,
         promptVersion: result.promptVersion,
         status: result.status,
+        ...(result.degradedReason ? { degradedReason: result.degradedReason } : {}),
       });
     } catch (err) {
       writeSse(reply, "error", { message: (err as Error).message });
@@ -183,10 +280,19 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
     const moduleSummary =
       req.body.moduleSummary ?? deriveModuleSummary(ctx, req.body.span.filePath);
     const docComment = req.body.docComment ?? lookupDocComment(ctx, req.body.span);
+
+    const userCallers = req.body.callers;
+    const userCallees = req.body.callees;
+    const built = !userCallers && !userCallees ? buildContext(ctx, req.body.span) : null;
+
     const input: PromptInput = {
       span: req.body.span,
-      callers: req.body.callers ?? [],
-      callees: req.body.callees ?? [],
+      callers: userCallers ?? built?.callers ?? [],
+      callees: userCallees ?? built?.callees ?? [],
+      ...(built?.references && built.references.length > 0
+        ? { references: built.references }
+        : {}),
+      ...(built?.siblings && built.siblings.length > 0 ? { siblings: built.siblings } : {}),
       userQuestion: req.body.question,
       ...(moduleSummary ? { moduleSummary } : {}),
       ...(docComment ? { docComment } : {}),
@@ -202,12 +308,26 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
           endLine: c.endLine,
         });
       }
-      writeSse(reply, "postcheck", { status: result.status });
+      writeSse(reply, "postcheck", {
+        status: result.status,
+        ...(result.degradedReason ? { degradedReason: result.degradedReason } : {}),
+        ...(result.failures
+          ? {
+              failures: result.failures.map((f) => ({
+                reason: f.reason,
+                path: f.citation.filePath,
+                startLine: f.citation.startLine,
+                endLine: f.citation.endLine,
+              })),
+            }
+          : {}),
+      });
       writeSse(reply, "done", {
         attempts: result.attempts,
         modelId: result.modelId,
         promptVersion: result.promptVersion,
         status: result.status,
+        ...(result.degradedReason ? { degradedReason: result.degradedReason } : {}),
       });
     } catch (err) {
       writeSse(reply, "error", { message: (err as Error).message });
