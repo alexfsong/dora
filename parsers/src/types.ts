@@ -16,6 +16,7 @@ export interface ParsedSymbol {
   readonly name: string;
   readonly span: Span;
   readonly nameSpan: Span;
+  readonly docComment?: string;
 }
 
 export interface ParsedReference {

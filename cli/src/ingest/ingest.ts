@@ -94,8 +94,8 @@ function insertSymbol(db: DatabaseSync, fileId: number, sym: ParsedSymbol): numb
   const fqName = sym.name;
   const stmt = db.prepare(
     `INSERT INTO symbols (file_id, kind, name, fq_name,
-        start_line, start_col, end_line, end_col, byte_start, byte_end)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        start_line, start_col, end_line, end_col, byte_start, byte_end, doc_comment)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING id`
   );
   const row = stmt.get(
@@ -108,7 +108,8 @@ function insertSymbol(db: DatabaseSync, fileId: number, sym: ParsedSymbol): numb
     sym.span.endLine,
     sym.span.endCol,
     sym.span.byteStart,
-    sym.span.byteEnd
+    sym.span.byteEnd,
+    sym.docComment ?? null
   ) as { id: number };
   return row.id;
 }

@@ -321,8 +321,11 @@ export interface CardEdge {
   resolution: string;
   siteStartLine: number;
 }
+export interface SymbolCardSymbol extends CardSymbol {
+  docComment?: string | null;
+}
 export interface SymbolCard {
-  symbol: CardSymbol;
+  symbol: SymbolCardSymbol;
   signature: string | null;
   importance: { rank: number | null; score: number };
   community: { id: number | null; siblingCount: number; label: string | null };

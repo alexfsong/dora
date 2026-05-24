@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const DDL_V1 = `
 CREATE TABLE IF NOT EXISTS meta (
@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS symbols (
   end_line    INTEGER NOT NULL,
   end_col     INTEGER NOT NULL,
   byte_start  INTEGER NOT NULL,
-  byte_end    INTEGER NOT NULL
+  byte_end    INTEGER NOT NULL,
+  doc_comment TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_symbols_file   ON symbols(file_id);
 CREATE INDEX IF NOT EXISTS idx_symbols_name   ON symbols(name);
@@ -115,3 +116,5 @@ CREATE TABLE IF NOT EXISTS retired_step_ids (
   reason      TEXT NOT NULL
 );
 `;
+
+export const DDL_V3_ADD_DOC_COMMENT = `ALTER TABLE symbols ADD COLUMN doc_comment TEXT;`;

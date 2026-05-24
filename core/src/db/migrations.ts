@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { DDL_V1, DDL_V2, SCHEMA_VERSION } from "./schema.js";
+import { DDL_V1, DDL_V2, DDL_V3_ADD_DOC_COMMENT, SCHEMA_VERSION } from "./schema.js";
 
 export class SchemaVersionError extends Error {
   readonly code = "DORA_SCHEMA_VERSION_MISMATCH";
@@ -51,6 +51,18 @@ export function runMigrations(db: DatabaseSync): void {
     }
     if (current === null || current < 2) {
       db.exec(DDL_V2);
+    }
+    if (current === null || current < 3) {
+      // New databases: column is created by DDL_V1's CREATE TABLE since we
+      // also include it there going forward. Existing v1/v2 dbs: add via ALTER.
+      if (current !== null) {
+        try {
+          db.exec(DDL_V3_ADD_DOC_COMMENT);
+        } catch (err) {
+          const msg = (err as Error).message;
+          if (!msg.includes("duplicate column")) throw err;
+        }
+      }
     }
     writeSchemaVersion(db, SCHEMA_VERSION);
     db.exec("COMMIT");

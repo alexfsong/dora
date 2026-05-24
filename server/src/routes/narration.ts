@@ -37,6 +37,21 @@ interface NarrationBody {
   callers?: PromptInput["callers"];
   callees?: PromptInput["callees"];
   moduleSummary?: string;
+  docComment?: string;
+}
+
+function lookupDocComment(ctx: ServerContext, span: SpanInput): string | undefined {
+  const row = ctx.db
+    .prepare(
+      `SELECT s.doc_comment AS docComment
+         FROM symbols s
+         JOIN files f ON f.id = s.file_id
+        WHERE f.path = ? AND s.start_line <= ? AND s.end_line >= ?
+        ORDER BY (s.end_line - s.start_line) ASC
+        LIMIT 1`
+    )
+    .get(span.filePath, span.startLine, span.endLine) as { docComment: string | null } | undefined;
+  return row?.docComment ?? undefined;
 }
 
 interface ChatBody extends NarrationBody {
@@ -121,11 +136,13 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
 
     const moduleSummary =
       req.body.moduleSummary ?? deriveModuleSummary(ctx, req.body.span.filePath);
+    const docComment = req.body.docComment ?? lookupDocComment(ctx, req.body.span);
     const input: PromptInput = {
       span: req.body.span,
       callers: req.body.callers ?? [],
       callees: req.body.callees ?? [],
       ...(moduleSummary ? { moduleSummary } : {}),
+      ...(docComment ? { docComment } : {}),
     };
     try {
       const result = await narrate(ctx.llm, input, {
@@ -165,12 +182,14 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
 
     const moduleSummary =
       req.body.moduleSummary ?? deriveModuleSummary(ctx, req.body.span.filePath);
+    const docComment = req.body.docComment ?? lookupDocComment(ctx, req.body.span);
     const input: PromptInput = {
       span: req.body.span,
       callers: req.body.callers ?? [],
       callees: req.body.callees ?? [],
       userQuestion: req.body.question,
       ...(moduleSummary ? { moduleSummary } : {}),
+      ...(docComment ? { docComment } : {}),
     };
     try {
       const { chat } = await import("@dora/llm");

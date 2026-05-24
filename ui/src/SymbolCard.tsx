@@ -67,6 +67,23 @@ export function SymbolCard({ symbolId, onPickSymbol }: SymbolCardProps): React.R
           {card.signature}
         </pre>
       )}
+      {card.symbol.docComment && (
+        <blockquote
+          style={{
+            margin: "6px 0 0",
+            padding: "4px 8px",
+            background: "#0d1117",
+            borderLeft: "3px solid #7ee787",
+            color: "#a5d6a7",
+            fontSize: 12,
+            fontStyle: "italic",
+            whiteSpace: "pre-wrap",
+          }}
+          title="doc comment from source"
+        >
+          {card.symbol.docComment}
+        </blockquote>
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
         <CardColumn title={`Calls (${card.calls.length})`} edges={card.calls} onPick={onPickSymbol} empty="leaf node" />

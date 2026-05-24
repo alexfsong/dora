@@ -17,6 +17,7 @@ export interface PromptInput {
   readonly callers: ReadonlyArray<NeighborRef>;
   readonly callees: ReadonlyArray<NeighborRef>;
   readonly moduleSummary?: string;
+  readonly docComment?: string;
   readonly strict?: boolean;
   readonly userQuestion?: string;
 }

@@ -13,6 +13,7 @@ interface SymbolRow {
   endLine: number;
   pr: number;
   community: number | null;
+  docComment: string | null;
 }
 
 interface EdgeRow {
@@ -54,7 +55,8 @@ export function registerSymbolCardRoutes(app: FastifyInstance, ctx: ServerContex
         `SELECT s.id, s.name, s.fq_name AS fqName, s.kind,
                 f.path AS filePath, s.start_line AS startLine, s.end_line AS endLine,
                 COALESCE(p.score, 0) AS pr,
-                c.community_id AS community
+                c.community_id AS community,
+                s.doc_comment AS docComment
            FROM symbols s
            JOIN files f ON f.id = s.file_id
            LEFT JOIN pagerank_scores p ON p.symbol_id = s.id

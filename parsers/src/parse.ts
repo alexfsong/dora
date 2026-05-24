@@ -87,16 +87,59 @@ function groupMatches(matches: ReturnType<Query["matches"]>): {
   return { defs, refs };
 }
 
+function stripCommentSyntax(s: string): string {
+  // Block comments: /* ... */ (single or multi-line)
+  let t = s.trim();
+  if (t.startsWith("/*")) {
+    t = t.slice(2);
+    if (t.endsWith("*/")) t = t.slice(0, -2);
+    return t
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^\s*\*\s?/, "").trimEnd())
+      .join("\n")
+      .trim();
+  }
+  // Line comments: //, #, ;; strip leading marker per line.
+  return t
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(\/\/+|#+|;+)\s?/, "").trimEnd())
+    .join("\n")
+    .trim();
+}
+
+function effectiveDefRoot(defNode: Node): Node {
+  // Walk up through wrappers (e.g. Python decorated_definition) so we can
+  // look at the comment that precedes the whole definition.
+  let n: Node = defNode;
+  while (n.parent && n.parent.type === "decorated_definition") n = n.parent;
+  return n;
+}
+
+function extractDocComment(defNode: Node): string | undefined {
+  const root = effectiveDefRoot(defNode);
+  let sib = root.previousSibling;
+  const parts: string[] = [];
+  while (sib && sib.type === "comment") {
+    parts.unshift(stripCommentSyntax(sib.text));
+    sib = sib.previousSibling;
+  }
+  if (parts.length === 0) return undefined;
+  const joined = parts.join("\n").trim();
+  return joined.length > 0 ? joined : undefined;
+}
+
 function symbolFromGroup(g: MatchGroup): ParsedSymbol | null {
   const kind = DEFINITION_KIND[g.definitionTag];
   if (!kind) return null;
   const name = g.nameNode?.text ?? "<anonymous>";
   const nameSpan = g.nameNode ? spanFromNode(g.nameNode) : spanFromNode(g.definitionNode);
+  const doc = extractDocComment(g.definitionNode);
   return {
     kind,
     name,
     span: spanFromNode(g.definitionNode),
     nameSpan,
+    ...(doc ? { docComment: doc } : {}),
   };
 }
 

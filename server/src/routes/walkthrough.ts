@@ -14,6 +14,7 @@ interface EnrichedStep extends WalkthroughStep {
   subsystemName?: string;
   subsystemRole?: string;
   fromSymbolName?: string;
+  docComment?: string;
 }
 
 function enrichSteps(ctx: ServerContext, steps: ReadonlyArray<WalkthroughStep>): EnrichedStep[] {
@@ -26,10 +27,10 @@ function enrichSteps(ctx: ServerContext, steps: ReadonlyArray<WalkthroughStep>):
   const idList = [...ids];
   const placeholders = idList.map(() => "?").join(",");
   const rows = ctx.db
-    .prepare(`SELECT id, name, kind FROM symbols WHERE id IN (${placeholders})`)
-    .all(...idList) as { id: number; name: string; kind: string }[];
-  const byId = new Map<number, { name: string; kind: string }>();
-  for (const r of rows) byId.set(r.id, { name: r.name, kind: r.kind });
+    .prepare(`SELECT id, name, kind, doc_comment AS docComment FROM symbols WHERE id IN (${placeholders})`)
+    .all(...idList) as { id: number; name: string; kind: string; docComment: string | null }[];
+  const byId = new Map<number, { name: string; kind: string; docComment: string | null }>();
+  for (const r of rows) byId.set(r.id, { name: r.name, kind: r.kind, docComment: r.docComment });
 
   const macro = loadMacro(ctx.repoPath);
   return steps.map((s) => {
@@ -39,6 +40,7 @@ function enrichSteps(ctx: ServerContext, steps: ReadonlyArray<WalkthroughStep>):
     return {
       ...s,
       ...(self ? { symbolName: self.name, symbolKind: self.kind } : {}),
+      ...(self?.docComment ? { docComment: self.docComment } : {}),
       ...(sub ? { subsystemName: sub.name, subsystemRole: sub.role } : {}),
       ...(fromSym ? { fromSymbolName: fromSym.name } : {}),
     };
