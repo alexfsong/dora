@@ -13,6 +13,7 @@ import { registerSearchRoutes } from "./routes/search.js";
 import { registerSymbolCardRoutes } from "./routes/symbol-card.js";
 import { registerMacroRoutes } from "./routes/macro.js";
 import { registerRepoIdentityRoutes } from "./routes/repo-identity.js";
+import { registerSubsystemGraphRoutes } from "./routes/subsystem-graph.js";
 import type { ServerOptions, ServerContext } from "./types.js";
 
 export interface CreatedServer {
@@ -49,6 +50,7 @@ export async function createServer(opts: ServerOptions): Promise<CreatedServer> 
   registerSymbolCardRoutes(app, opts.context);
   registerMacroRoutes(app, opts.context);
   registerRepoIdentityRoutes(app, opts.context);
+  registerSubsystemGraphRoutes(app, opts.context);
 
   if (opts.uiDir && existsSync(opts.uiDir)) {
     await app.register(fastifyStatic, { root: opts.uiDir, prefix: "/" });

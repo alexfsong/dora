@@ -8,26 +8,29 @@ import {
   type WalkthroughStep,
 } from "./api.js";
 import { GraphView } from "./GraphView.js";
+import { SubsystemGraphView } from "./SubsystemGraphView.js";
+import { SubsystemAside } from "./SubsystemAside.js";
 import { WalkthroughPlayer } from "./WalkthroughPlayer.js";
 import { ChatPanel } from "./ChatPanel.js";
-import { ModuleGraphView } from "./views/ModuleGraphView.js";
 import { OverviewView } from "./views/OverviewView.js";
 import { SearchPalette } from "./SearchPalette.js";
 
 type Level = 1 | 2 | 3 | 4;
-type ViewId = "overview" | "c4" | "modules";
+type ViewId = "purpose" | "design" | "implementation";
 type RightTab = "walkthrough" | "chat";
 
-const VIEWS: { id: ViewId; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "c4", label: "C4 zoom" },
-  { id: "modules", label: "Modules" },
+const VIEWS: { id: ViewId; label: string; hint: string }[] = [
+  { id: "purpose", label: "Purpose", hint: "what is this repo, where to start" },
+  { id: "design", label: "Design", hint: "subsystems and how they wire together" },
+  { id: "implementation", label: "Implementation", hint: "symbols and call chains" },
 ];
+
+const DENSITY_LABELS: Record<Level, string> = { 1: "50", 2: "100", 3: "200", 4: "all" };
 
 export function App(): JSX.Element {
   const [status, setStatus] = useState<StatusInfo | null>(null);
   const [summary, setSummary] = useState<IndexSummary | null>(null);
-  const [view, setView] = useState<ViewId>("overview");
+  const [view, setView] = useState<ViewId>("purpose");
   const [level, setLevel] = useState<Level>(1);
   const [nodes, setNodes] = useState<GraphNode[]>([]);
   const [selected, setSelected] = useState<GraphNode | null>(null);
@@ -39,6 +42,7 @@ export function App(): JSX.Element {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [playerWidth, setPlayerWidth] = useState(480);
   const dragRef = useRef<{ startX: number; startW: number } | null>(null);
+  const [selectedSubsystemName, setSelectedSubsystemName] = useState<string | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -120,9 +124,66 @@ export function App(): JSX.Element {
     setZoomStack((s) => s.slice(0, -1));
   }, []);
 
+  const onDividerDown = (e: React.MouseEvent) => {
+    dragRef.current = { startX: e.clientX, startW: playerWidth };
+    const onMove = (ev: MouseEvent) => {
+      if (!dragRef.current) return;
+      const dx = dragRef.current.startX - ev.clientX;
+      const w = Math.min(900, Math.max(280, dragRef.current.startW + dx));
+      setPlayerWidth(w);
+    };
+    const onUp = () => {
+      dragRef.current = null;
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
   const current = zoomStack[zoomStack.length - 1] ?? walk;
   const steps = current?.walkthrough.steps ?? [];
   const focusedStep = steps[stepIdx] ?? steps[0] ?? null;
+
+  const rightPane = (
+    <div style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
+      <div style={{ display: "flex", gap: 4, padding: 6, borderBottom: "1px solid #21262d" }}>
+        <button
+          onClick={() => setRightTab("walkthrough")}
+          style={btnStyle(rightTab === "walkthrough")}
+        >
+          walkthrough
+        </button>
+        <button onClick={() => setRightTab("chat")} style={btnStyle(rightTab === "chat")}>
+          chat
+        </button>
+      </div>
+      <div style={{ flex: 1, overflow: "hidden" }}>
+        {rightTab === "walkthrough" && current && (
+          <WalkthroughPlayer
+            steps={current.walkthrough.steps}
+            walkthroughId={current.walkthrough.id}
+            onStepChange={setStepIdx}
+            onPickSymbol={onPick}
+          />
+        )}
+        {rightTab === "chat" && <ChatPanel step={focusedStep} />}
+      </div>
+    </div>
+  );
+
+  const divider = (
+    <div
+      onMouseDown={onDividerDown}
+      style={{
+        cursor: "col-resize",
+        background: "#21262d",
+        borderLeft: "1px solid #161b22",
+        borderRight: "1px solid #161b22",
+      }}
+      title="drag to resize"
+    />
+  );
 
   return (
     <div className="dora-app">
@@ -131,7 +192,12 @@ export function App(): JSX.Element {
         <span style={{ color: "#8b949e" }}>{summary?.repoPath ?? "…"}</span>
         <span style={{ display: "flex", gap: 4, marginLeft: 16 }}>
           {VIEWS.map((v) => (
-            <button key={v.id} onClick={() => setView(v.id)} style={btnStyle(view === v.id)}>
+            <button
+              key={v.id}
+              onClick={() => setView(v.id)}
+              style={btnStyle(view === v.id)}
+              title={v.hint}
+            >
               {v.label}
             </button>
           ))}
@@ -140,21 +206,26 @@ export function App(): JSX.Element {
           <button onClick={() => setPaletteOpen(true)} style={btnStyle(false)} title="search">
             search (Cmd-K)
           </button>
-          {view === "c4" && zoomStack.length > 0 && (
+          {view === "implementation" && zoomStack.length > 0 && (
             <button onClick={onZoomOut} style={btnStyle(false)}>
               ← zoom out ({zoomStack.length})
             </button>
           )}
-          {view === "c4" &&
-            (["L1", "L2", "L3", "L4"] as const).map((lvl, i) => (
-              <button
-                key={lvl}
-                onClick={() => setLevel((i + 1) as Level)}
-                style={btnStyle(level === i + 1)}
-              >
-                {lvl}
-              </button>
-            ))}
+          {view === "implementation" && (
+            <>
+              <span style={{ color: "#8b949e", fontSize: 11, marginLeft: 6 }}>density:</span>
+              {(["L1", "L2", "L3", "L4"] as const).map((lvl, i) => (
+                <button
+                  key={lvl}
+                  onClick={() => setLevel((i + 1) as Level)}
+                  style={btnStyle(level === i + 1)}
+                  title={`top ${DENSITY_LABELS[(i + 1) as Level]} by PageRank`}
+                >
+                  {DENSITY_LABELS[(i + 1) as Level]}
+                </button>
+              ))}
+            </>
+          )}
         </span>
       </header>
 
@@ -164,13 +235,53 @@ export function App(): JSX.Element {
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         onPick={(id) => {
-          setView("c4");
+          setView("implementation");
           onPick(id);
         }}
       />
 
       <div className="dora-main">
-        {view === "c4" ? (
+        {view === "purpose" && (
+          <section style={{ gridColumn: "1 / -1", overflow: "hidden" }}>
+            <OverviewView
+              onPick={(id) => {
+                setView("implementation");
+                onPick(id);
+              }}
+            />
+          </section>
+        )}
+
+        {view === "design" && (
+          <>
+            <SubsystemAside
+              selectedName={selectedSubsystemName}
+              onSelectSubsystem={setSelectedSubsystemName}
+              onPickMember={onPick}
+              focusedSymbolId={focusedStep?.symbolId ?? selected?.symbolId ?? null}
+            />
+            <section
+              className="dora-content"
+              style={{
+                padding: 0,
+                display: "grid",
+                gridTemplateColumns: `1fr 6px ${playerWidth}px`,
+                overflow: "hidden",
+              }}
+            >
+              <div style={{ minHeight: 400 }}>
+                <SubsystemGraphView
+                  selectedSubsystemName={selectedSubsystemName}
+                  onSelectSubsystem={(sub) => setSelectedSubsystemName(sub.name)}
+                />
+              </div>
+              {divider}
+              {rightPane}
+            </section>
+          </>
+        )}
+
+        {view === "implementation" && (
           <>
             <aside className="dora-side">
               <div style={{ fontSize: 12, color: "#8b949e", marginBottom: 6 }}>
@@ -189,7 +300,6 @@ export function App(): JSX.Element {
                 ))}
               </ul>
             </aside>
-
             <section
               className="dora-content"
               style={{
@@ -208,72 +318,10 @@ export function App(): JSX.Element {
                   onZoom={onZoom}
                 />
               </div>
-              <div
-                onMouseDown={(e) => {
-                  dragRef.current = { startX: e.clientX, startW: playerWidth };
-                  const onMove = (ev: MouseEvent) => {
-                    if (!dragRef.current) return;
-                    const dx = dragRef.current.startX - ev.clientX;
-                    const w = Math.min(900, Math.max(280, dragRef.current.startW + dx));
-                    setPlayerWidth(w);
-                  };
-                  const onUp = () => {
-                    dragRef.current = null;
-                    window.removeEventListener("mousemove", onMove);
-                    window.removeEventListener("mouseup", onUp);
-                  };
-                  window.addEventListener("mousemove", onMove);
-                  window.addEventListener("mouseup", onUp);
-                }}
-                style={{
-                  cursor: "col-resize",
-                  background: "#21262d",
-                  borderLeft: "1px solid #161b22",
-                  borderRight: "1px solid #161b22",
-                }}
-                title="drag to resize"
-              />
-              <div style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                <div
-                  style={{ display: "flex", gap: 4, padding: 6, borderBottom: "1px solid #21262d" }}
-                >
-                  <button
-                    onClick={() => setRightTab("walkthrough")}
-                    style={btnStyle(rightTab === "walkthrough")}
-                  >
-                    walkthrough
-                  </button>
-                  <button onClick={() => setRightTab("chat")} style={btnStyle(rightTab === "chat")}>
-                    chat
-                  </button>
-                </div>
-                <div style={{ flex: 1, overflow: "hidden" }}>
-                  {rightTab === "walkthrough" && current && (
-                    <WalkthroughPlayer
-                      steps={current.walkthrough.steps}
-                      walkthroughId={current.walkthrough.id}
-                      onStepChange={setStepIdx}
-                      onPickSymbol={onPick}
-                    />
-                  )}
-                  {rightTab === "chat" && <ChatPanel step={focusedStep} />}
-                </div>
-              </div>
+              {divider}
+              {rightPane}
             </section>
           </>
-        ) : view === "overview" ? (
-          <section style={{ gridColumn: "1 / -1", overflow: "hidden" }}>
-            <OverviewView
-              onPick={(id) => {
-                setView("c4");
-                onPick(id);
-              }}
-            />
-          </section>
-        ) : (
-          <section style={{ gridColumn: "1 / -1" }}>
-            <ModuleGraphView />
-          </section>
         )}
       </div>
 

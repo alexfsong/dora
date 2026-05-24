@@ -141,7 +141,30 @@ export const api = {
     json<MacroResponse>(`/macro${refresh ? "?refresh=1" : ""}`),
   repoIdentity: (refresh = false) =>
     json<RepoIdentity>(`/repo-identity${refresh ? "?refresh=1" : ""}`),
+  subsystemGraph: () => json<SubsystemGraphResponse>("/graph/subsystems"),
 };
+
+export interface SubsystemGraphNode {
+  id: string;
+  name: string;
+  role: string;
+  purpose: string;
+  memberCount: number;
+  topMemberId: number | null;
+  topMemberName: string | null;
+}
+
+export interface SubsystemGraphEdge {
+  from: string;
+  to: string;
+  weight: number;
+}
+
+export interface SubsystemGraphResponse {
+  nodes: SubsystemGraphNode[];
+  edges: SubsystemGraphEdge[];
+  available: boolean;
+}
 
 export interface RepoIdentity {
   name: string;
