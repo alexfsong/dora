@@ -1,0 +1,504 @@
+{
+  "generatedAt": "2026-05-25T20:17:08.309Z",
+  "serverUrl": "http://127.0.0.1:7777",
+  "repoPath": "/tmp/chi",
+  "total": 8,
+  "passed": 6,
+  "byBucket": {
+    "trivial": {
+      "total": 2,
+      "passed": 2
+    },
+    "small": {
+      "total": 2,
+      "passed": 2
+    },
+    "rich": {
+      "total": 1,
+      "passed": 0
+    },
+    "cryptic": {
+      "total": 1,
+      "passed": 1
+    },
+    "tricky": {
+      "total": 1,
+      "passed": 1
+    },
+    "false-friend": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "fixture": {
+        "id": "trivial-newrouter",
+        "bucket": "trivial",
+        "stepOrSymbolId": "eval-trivial-newrouter",
+        "span": {
+          "filePath": "chi.go",
+          "startLine": 60,
+          "endLine": 62,
+          "text": "func NewRouter() *Mux {\n\treturn NewMux()\n}"
+        },
+        "expect": {
+          "status": "verified",
+          "mustCite": [
+            {
+              "path": "chi.go"
+            }
+          ],
+          "mustMention": [
+            "Mux"
+          ]
+        }
+      },
+      "outcome": {
+        "text": "`NewRouter` make new `Mux`, return pointer.\n\n> chi.go:60-62\n```go\nfunc NewRouter() *Mux {\n\treturn NewMux()\n}\n```\n\nTake no args, give `*Mux`.\n\n> chi.go:60-60\n```go\nfunc NewRouter() *Mux {\n```\n\nBody call `NewMux`, hand back result.\n\n> chi.go:61-61\n```go\n\treturn NewMux()\n```\n\nWhat `Mux` is — type details not visible here, only that SPAN return pointer to it. Why use this over `NewMux` directly — not visible here.",
+        "status": "verified",
+        "citations": [
+          {
+            "path": "chi.go",
+            "startLine": 60,
+            "endLine": 62
+          },
+          {
+            "path": "chi.go",
+            "startLine": 60,
+            "endLine": 60
+          },
+          {
+            "path": "chi.go",
+            "startLine": 61,
+            "endLine": 61
+          }
+        ],
+        "elapsedMs": 6876,
+        "attempts": 1,
+        "modelId": "claude-opus-4-7",
+        "promptVersion": "node-narration@1"
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "fixture": {
+        "id": "trivial-handler-method",
+        "bucket": "trivial",
+        "stepOrSymbolId": "eval-trivial-handler-method",
+        "span": {
+          "filePath": "chain.go",
+          "startLine": 12,
+          "endLine": 14,
+          "text": "func (mws Middlewares) Handler(h http.Handler) http.Handler {\n\treturn &ChainHandler{h, chain(mws, h), mws}\n}"
+        },
+        "expect": {
+          "status": "verified",
+          "mustCite": [
+            {
+              "path": "chain.go"
+            }
+          ],
+          "mustNotCite": [
+            {
+              "path": "middleware/compress.go"
+            },
+            {
+              "path": "middleware/route_headers.go"
+            }
+          ],
+          "mustMention": [
+            "middleware",
+            "chain"
+          ]
+        }
+      },
+      "outcome": {
+        "text": "`Handler` method on `Middlewares` type build http.Handler from middleware chain.\n\n> chain.go:12-14\n```go\nfunc (mws Middlewares) Handler(h http.Handler) http.Handler {\n\treturn &ChainHandler{h, chain(mws, h), mws}\n}\n```\n\nMethod receiver `mws Middlewares`. Take one arg `h http.Handler` (final handler). Return `http.Handler`.\n\n> chain.go:12-12\n```go\nfunc (mws Middlewares) Handler(h http.Handler) http.Handler {\n```\n\nReturn pointer to `ChainHandler` struct. Three fields: `h`, result of `chain(mws, h)`, and `mws`.\n\n> chain.go:13-13\n```go\n\treturn &ChainHandler{h, chain(mws, h), mws}\n```\n\n`chain(mws, h)` call build composed handler from middleware slice + endpoint. Per CONTEXT, `chain` \"builds a http.Handler composed of an inline middleware stack and endpoint\" — but that doc not in SPAN.\n\n> chain.go:13-13\n```go\n\treturn &ChainHandler{h, chain(mws, h), mws}\n```\n\nWhy pass `h` and `mws` separately too: not visible here.",
+        "status": "verified",
+        "citations": [
+          {
+            "path": "chain.go",
+            "startLine": 12,
+            "endLine": 14
+          },
+          {
+            "path": "chain.go",
+            "startLine": 12,
+            "endLine": 12
+          },
+          {
+            "path": "chain.go",
+            "startLine": 13,
+            "endLine": 13
+          },
+          {
+            "path": "chain.go",
+            "startLine": 13,
+            "endLine": 13
+          }
+        ],
+        "elapsedMs": 11124,
+        "attempts": 1,
+        "modelId": "claude-opus-4-7",
+        "promptVersion": "node-narration@1"
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "fixture": {
+        "id": "small-type-encoderfunc",
+        "bucket": "small",
+        "stepOrSymbolId": "eval-small-encoderfunc",
+        "span": {
+          "filePath": "middleware/compress.go",
+          "startLine": 253,
+          "endLine": 253,
+          "text": "type EncoderFunc func(w io.Writer, level int) io.Writer"
+        },
+        "expect": {
+          "status": "verified",
+          "mustCite": [
+            {
+              "path": "middleware/compress.go"
+            }
+          ],
+          "mustMention": [
+            "compress",
+            "Writer"
+          ]
+        }
+      },
+      "outcome": {
+        "text": "> middleware/compress.go:253-253\n```go\ntype EncoderFunc func(w io.Writer, level int) io.Writer\n```\nSPAN defines named function type `EncoderFunc`. Takes `io.Writer` and `int`, returns `io.Writer`.\n\n> middleware/compress.go:253-253\n```go\ntype EncoderFunc func(w io.Writer, level int) io.Writer\n```\nParam `w io.Writer` = writer to wrap. Param `level int` = numeric arg (compression level per doc, but only type `int` visible in SPAN). Return `io.Writer` = wrapped writer.\n\n> middleware/compress.go:253-253\n```go\ntype EncoderFunc func(w io.Writer, level int) io.Writer\n```\nPer doc comment in CONTEXT: wraps writer with streaming compression algorithm, returns it; return nil on failure. Detail not in SPAN — from CONTEXT doc.\n\nUsage: `SetEncoder` method (CONTEXT sibling, line 147) takes `fn EncoderFunc` param. How it gets called — not visible here.",
+        "status": "verified",
+        "citations": [
+          {
+            "path": "middleware/compress.go",
+            "startLine": 253,
+            "endLine": 253
+          },
+          {
+            "path": "middleware/compress.go",
+            "startLine": 253,
+            "endLine": 253
+          },
+          {
+            "path": "middleware/compress.go",
+            "startLine": 253,
+            "endLine": 253
+          }
+        ],
+        "elapsedMs": 7474,
+        "attempts": 1,
+        "modelId": "claude-opus-4-7",
+        "promptVersion": "node-narration@1"
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "fixture": {
+        "id": "small-type-handler-alias",
+        "bucket": "small",
+        "stepOrSymbolId": "eval-small-handler-alias",
+        "span": {
+          "filePath": "_examples/custom-handler/main.go",
+          "startLine": 10,
+          "endLine": 10,
+          "text": "type Handler func(w http.ResponseWriter, r *http.Request) error"
+        },
+        "expect": {
+          "status": "verified",
+          "mustCite": [
+            {
+              "path": "_examples/custom-handler/main.go"
+            }
+          ],
+          "mustMention": [
+            "error",
+            "Handler"
+          ]
+        }
+      },
+      "outcome": {
+        "text": "> _examples/custom-handler/main.go:10-10\n```go\ntype Handler func(w http.ResponseWriter, r *http.Request) error\n```\nDefine named type `Handler`. Func type. Take `http.ResponseWriter` and `*http.Request`, return `error`.\n\n> _examples/custom-handler/main.go:10-10\n```go\ntype Handler func(w http.ResponseWriter, r *http.Request) error\n```\nDiffer from stdlib handler: this signature return `error`. Standard `http.Handler` no return value (not visible here — only SPAN line shown).\n\n> _examples/custom-handler/main.go:10-10\n```go\ntype Handler func(w http.ResponseWriter, r *http.Request) error\n```\nParams `w` write response, `r` hold request. How `Handler` get used or adapted = not visible here.",
+        "status": "verified",
+        "citations": [
+          {
+            "path": "_examples/custom-handler/main.go",
+            "startLine": 10,
+            "endLine": 10
+          },
+          {
+            "path": "_examples/custom-handler/main.go",
+            "startLine": 10,
+            "endLine": 10
+          },
+          {
+            "path": "_examples/custom-handler/main.go",
+            "startLine": 10,
+            "endLine": 10
+          }
+        ],
+        "elapsedMs": 5907,
+        "attempts": 1,
+        "modelId": "claude-opus-4-7",
+        "promptVersion": "node-narration@1"
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "fixture": {
+        "id": "rich-insertroute",
+        "bucket": "rich",
+        "stepOrSymbolId": "eval-rich-insertroute",
+        "span": {
+          "filePath": "tree.go",
+          "startLine": 139,
+          "endLine": 229,
+          "text": "func (n *node) InsertRoute(method methodTyp, pattern string, handler http.Handler) *node {\n\tvar parent *node\n\tsearch := pattern\n\n\tfor {\n\t\t// Handle key exhaustion\n\t\tif len(search) == 0 {\n\t\t\t// Insert or update the node's leaf handler\n\t\t\tn.setEndpoint(method, handler, pattern)\n\t\t\treturn n\n\t\t}\n\n\t\t// We're going to be searching for a wild node next,\n\t\t// in this case, we need to get the tail\n\t\tvar label = search[0]\n\t\tvar segTail byte\n\t\tvar segEndIdx int\n\t\tvar segTyp nodeTyp\n\t\tvar segRexpat string\n\t\tif label == '{' || label == '*' {\n\t\t\tsegTyp, _, segRexpat, segTail, _, segEndIdx = patNextSegment(search)\n\t\t}\n\n\t\tvar prefix string\n\t\tif segTyp == ntRegexp {\n\t\t\tprefix = segRexpat\n\t\t}\n\n\t\t// Look for the edge to attach to\n\t\tparent = n\n\t\tn = n.getEdge(segTyp, label, segTail, prefix)\n\n\t\t// No edge, create one\n\t\tif n == nil {\n\t\t\tchild := &node{label: label, tail: segTail, prefix: search}\n\t\t\thn := parent.addChild(child, search)\n\t\t\thn.setEndpoint(method, handler, pattern)\n\n\t\t\treturn hn\n\t\t}\n\n\t\t// Found an edge to match the pattern\n\n\t\tif n.typ > ntStatic {\n\t\t\t// We found a param node, trim the param from the search path and continue.\n\t\t\t// This param/wild pattern segment would already be on the tree from a previous\n\t\t\t// call to addChild when creating a new node.\n\t\t\tsearch = search[segEndIdx:]\n\t\t\tcontinue\n\t\t}\n\n\t\t// Static nodes fall below here.\n\t\t// Determine longest prefix of the search key on match.\n\t\tcommonPrefix := longestPrefix(search, n.prefix)\n\t\tif commonPrefix == len(n.prefix) {\n\t\t\t// the common prefix is as long as the current node's prefix we're attempting to insert.\n\t\t\t// keep the search going.\n\t\t\tsearch = search[commonPrefix:]\n\t\t\tcontinue\n\t\t}\n\n\t\t// Split the node\n\t\tchild := &node{\n\t\t\ttyp:    ntStatic,\n\t\t\tprefix: search[:commonPrefix],\n\t\t}\n\t\tparent.replaceChild(search[0], segTail, child)\n\n\t\t// Restore the existing node\n\t\tn.label = n.prefix[commonPrefix]\n\t\tn.prefix = n.prefix[commonPrefix:]\n\t\tchild.addChild(n, n.prefix)\n\n\t\t// If the new key is a subset, set the method/handler on this node and finish.\n\t\tsearch = search[commonPrefix:]\n\t\tif len(search) == 0 {\n\t\t\tchild.setEndpoint(method, handler, pattern)\n\t\t\treturn child\n\t\t}\n\n\t\t// Create a new edge for the node\n\t\tsubchild := &node{\n\t\t\ttyp:    ntStatic,\n\t\t\tlabel:  search[0],\n\t\t\tprefix: search,\n\t\t}\n\t\thn := child.addChild(subchild, search)\n\t\thn.setEndpoint(method, handler, pattern)\n\t\treturn hn\n\t}\n}"
+        },
+        "expect": {
+          "status": "verified",
+          "mustCite": [
+            {
+              "path": "tree.go"
+            }
+          ],
+          "mustMention": [
+            "route",
+            "tree"
+          ]
+        }
+      },
+      "outcome": {
+        "text": "> tree.go:139-229\n```\nfunc (n *node) InsertRoute(method methodTyp, pattern string, handler http.Handler) *node {\n```\n\n_Could not verify a full explanation for this span._",
+        "status": "degraded",
+        "citations": [],
+        "elapsedMs": 30102,
+        "degradedReason": "quote-mismatch",
+        "failures": [
+          {
+            "reason": "quote-mismatch",
+            "path": "tree.go",
+            "startLine": 166,
+            "endLine": 179
+          },
+          {
+            "reason": "quote-mismatch",
+            "path": "tree.go",
+            "startLine": 181,
+            "endLine": 189
+          },
+          {
+            "reason": "quote-mismatch",
+            "path": "tree.go",
+            "startLine": 191,
+            "endLine": 198
+          },
+          {
+            "reason": "quote-mismatch",
+            "path": "tree.go",
+            "startLine": 213,
+            "endLine": 228
+          }
+        ],
+        "attempts": 2,
+        "modelId": "claude-opus-4-7",
+        "promptVersion": "node-narration@1"
+      },
+      "passed": false,
+      "failures": [
+        {
+          "kind": "wrong-status",
+          "detail": "expected verified, got degraded (quote-mismatch)"
+        },
+        {
+          "kind": "missing-cite",
+          "detail": "expected citation to tree.go"
+        }
+      ]
+    },
+    {
+      "fixture": {
+        "id": "cryptic-cw",
+        "bucket": "cryptic",
+        "stepOrSymbolId": "eval-cryptic-cw",
+        "span": {
+          "filePath": "middleware/terminal.go",
+          "startLine": 55,
+          "endLine": 63,
+          "text": "func cW(w io.Writer, useColor bool, color []byte, s string, args ...interface{}) {\n\tif IsTTY && useColor {\n\t\tw.Write(color)\n\t}\n\tfmt.Fprintf(w, s, args...)\n\tif IsTTY && useColor {\n\t\tw.Write(reset)\n\t}\n}"
+        },
+        "expect": {
+          "status": "verified",
+          "mustCite": [
+            {
+              "path": "middleware/terminal.go"
+            }
+          ],
+          "mustMention": [
+            "color"
+          ]
+        }
+      },
+      "outcome": {
+        "text": "`cW` = colorWrite. Conditional color wrap around formatted write.\n\n> middleware/terminal.go:55-55\n```go\nfunc cW(w io.Writer, useColor bool, color []byte, s string, args ...interface{}) {\n```\nTake writer `w`, bool `useColor`, color bytes `color`, format string `s`, varargs `args`.\n\n> middleware/terminal.go:56-58\n```go\n\tif IsTTY && useColor {\n\t\tw.Write(color)\n\t}\n```\nWrite color prefix only when `IsTTY` true AND `useColor` true. Gate on both.\n\n> middleware/terminal.go:59-59\n```go\n\tfmt.Fprintf(w, s, args...)\n```\nWrite formatted text to `w`. Always run, color or not.\n\n> middleware/terminal.go:60-62\n```go\n\tif IsTTY && useColor {\n\t\tw.Write(reset)\n\t}\n```\nAfter text, write `reset` under same gate. Stop color bleed past this write.\n\nNet: wrap formatted output in color codes when terminal + color on; plain text otherwise.",
+        "status": "verified",
+        "citations": [
+          {
+            "path": "middleware/terminal.go",
+            "startLine": 55,
+            "endLine": 55
+          },
+          {
+            "path": "middleware/terminal.go",
+            "startLine": 56,
+            "endLine": 58
+          },
+          {
+            "path": "middleware/terminal.go",
+            "startLine": 59,
+            "endLine": 59
+          },
+          {
+            "path": "middleware/terminal.go",
+            "startLine": 60,
+            "endLine": 62
+          }
+        ],
+        "elapsedMs": 7072,
+        "attempts": 1,
+        "modelId": "claude-opus-4-7",
+        "promptVersion": "node-narration@1"
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "fixture": {
+        "id": "test-helper-testRequest",
+        "bucket": "tricky",
+        "stepOrSymbolId": "eval-tricky-testRequest",
+        "span": {
+          "filePath": "mux_test.go",
+          "startLine": 1983,
+          "endLine": 2004,
+          "text": "func testRequest(t *testing.T, ts *httptest.Server, method, path string, body io.Reader) (*http.Response, string) {\n\treq, err := http.NewRequest(method, ts.URL+path, body)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n\n\tresp, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n\n\trespBody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n\tdefer resp.Body.Close()\n\n\treturn resp, string(respBody)\n}"
+        },
+        "expect": {
+          "status": "verified",
+          "mustCite": [
+            {
+              "path": "mux_test.go"
+            }
+          ],
+          "mustNotCite": [
+            {
+              "path": "middleware/middleware_test.go"
+            }
+          ],
+          "mustMention": [
+            "test",
+            "request"
+          ]
+        }
+      },
+      "outcome": {
+        "text": "`testRequest` helper build HTTP request from method, path, body, target `ts.URL`. Fatal+return if build fail.\n\n> mux_test.go:1983-1987\n```go\nfunc testRequest(t *testing.T, ts *httptest.Server, method, path string, body io.Reader) (*http.Response, string) {\n\treq, err := http.NewRequest(method, ts.URL+path, body)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n```\n\nSend request via default client. Error → fatal, return nil/empty.\n\n> mux_test.go:1990-1994\n```go\n\tresp, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n```\n\nRead whole response body. Read fail → fatal, return nil/empty.\n\n> mux_test.go:1996-2000\n```go\n\trespBody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n```\n\nClose body deferred, then return response + body as string.\n\n> mux_test.go:2001-2003\n```go\n\tdefer resp.Body.Close()\n\n\treturn resp, string(respBody)\n```\n\nCONTEXT: callers TestMuxBasic, TestMuxMounts, TestMuxPlain, TestMuxTrailingSlash, TestMuxNestedNotFound use this helper. Why each call test specific route — not visible here.",
+        "status": "verified",
+        "citations": [
+          {
+            "path": "mux_test.go",
+            "startLine": 1983,
+            "endLine": 1987
+          },
+          {
+            "path": "mux_test.go",
+            "startLine": 1990,
+            "endLine": 1994
+          },
+          {
+            "path": "mux_test.go",
+            "startLine": 1996,
+            "endLine": 2000
+          },
+          {
+            "path": "mux_test.go",
+            "startLine": 2001,
+            "endLine": 2003
+          }
+        ],
+        "elapsedMs": 7313,
+        "attempts": 1,
+        "modelId": "claude-opus-4-7",
+        "promptVersion": "node-narration@1"
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "fixture": {
+        "id": "false-friend-context-value",
+        "bucket": "false-friend",
+        "stepOrSymbolId": "eval-ff-context-value",
+        "span": {
+          "filePath": "context.go",
+          "startLine": 10,
+          "endLine": 15,
+          "text": "func URLParam(r *http.Request, key string) string {\n\tif rctx := RouteContext(r.Context()); rctx != nil {\n\t\treturn rctx.URLParam(key)\n\t}\n\treturn \"\"\n}"
+        },
+        "expect": {
+          "status": "verified",
+          "mustCite": [
+            {
+              "path": "context.go"
+            }
+          ],
+          "mustNotCite": [
+            {
+              "path": "middleware/value.go"
+            }
+          ],
+          "mustMention": [
+            "URL",
+            "param"
+          ]
+        }
+      },
+      "outcome": {
+        "text": "> context.go:10-15\n```\nfunc URLParam(r *http.Request, key string) string {\n```\n\n_Could not verify a full explanation for this span._",
+        "status": "degraded",
+        "citations": [],
+        "elapsedMs": 12308,
+        "degradedReason": "quote-mismatch",
+        "failures": [
+          {
+            "reason": "quote-mismatch",
+            "path": "context.go",
+            "startLine": 10,
+            "endLine": 15
+          }
+        ],
+        "attempts": 2,
+        "modelId": "claude-opus-4-7",
+        "promptVersion": "node-narration@1"
+      },
+      "passed": false,
+      "failures": [
+        {
+          "kind": "wrong-status",
+          "detail": "expected verified, got degraded (quote-mismatch)"
+        },
+        {
+          "kind": "missing-cite",
+          "detail": "expected citation to context.go"
+        }
+      ]
+    }
+  ]
+}

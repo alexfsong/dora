@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { basename } from "node:path";
+import { basename, resolve as resolvePathJoin } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   narrate,
   hashContent,
@@ -138,6 +139,22 @@ function writeSse(reply: FastifyReply, event: string, data: unknown): void {
   reply.raw.write(`data: ${JSON.stringify(data)}\n\n`);
 }
 
+function citationOpts(repoPath: string): {
+  resolvePath: (p: string) => string;
+  readFileText: (abs: string) => string | null;
+} {
+  return {
+    resolvePath: (p) => resolvePathJoin(repoPath, p),
+    readFileText: (abs) => {
+      try {
+        return readFileSync(abs, "utf8");
+      } catch {
+        return null;
+      }
+    },
+  };
+}
+
 function setSseHeaders(reply: FastifyReply): void {
   reply.raw.setHeader("content-type", "text/event-stream");
   reply.raw.setHeader("cache-control", "no-cache");
@@ -232,6 +249,7 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
     try {
       const result = await narrate(ctx.llm, input, {
         cache: { db: ctx.db, stepOrSymbolId: req.body.stepOrSymbolId },
+        ...citationOpts(ctx.repoPath),
       });
       writeSse(reply, "token", { text: result.text });
       for (const c of result.citations) {
@@ -299,7 +317,7 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
     };
     try {
       const { chat } = await import("@dora/llm");
-      const result = await chat(ctx.llm, input);
+      const result = await chat(ctx.llm, input, citationOpts(ctx.repoPath));
       writeSse(reply, "token", { text: result.text });
       for (const c of result.citations) {
         writeSse(reply, "citation", {

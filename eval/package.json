@@ -1,0 +1,17 @@
+{
+  "name": "@dora/eval",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "run": "tsx src/bin.ts",
+    "baseline": "tsx src/bin.ts --baseline"
+  },
+  "devDependencies": {
+    "@types/node": "^24.12.4",
+    "tsx": "^4.20.0"
+  }
+}
