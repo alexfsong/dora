@@ -2,6 +2,54 @@
 
 All notable changes to Dora are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this is a preview release so the format will tighten over time.
 
+## [0.7.0] — 2026-05-25
+
+### Added
+
+- **Citation post-check `quoteMatch` modes** — `line-trim` (default) trims leading + trailing whitespace per line, collapses internal whitespace, drops blank leading/trailing lines, and accepts the quote if it appears within a ±5-line window around the cited range (catches LLM dropping a leading comment line). `exact` keeps the old byte-for-byte behavior.
+- **`@dora/eval` workspace** — live-LLM citation eval against 8 chi fixtures across difficulty buckets (trivial / small / rich / cryptic / tricky / false-friend). `pnpm --filter @dora/eval run baseline` writes `eval/baseline.json`; `eval/src/debug.ts` dumps raw LLM output + disk-vs-quote diff for a single fixture.
+
+### Fixed
+
+- **`server/src/routes/narration.ts`** never passed `resolvePath` to `checkCitations`, so every narration's citations were resolved against the server's `cwd` instead of the indexed repo's root. All citations were silently failing as `file-not-found` and the UI was degrading every span. Now passes a `(p) => resolve(repoPath, p)` resolver + `readFileText` that returns `null` on miss. Re-baseline went from 0/8 → 6/8; window relaxation (above) took it to 8/8.
+
+## [0.5.0] — 2026-05-24
+
+### Added (N2 / N3 / N4 / N5 / N8 — rich narration context + failure surface)
+
+- **`server/src/lib/digest.ts`** — fetches caller / callee / referenced-symbol / sibling-symbol digests with signature + doc-comment first line + kind, fed into the narration prompt.
+- **Identifier-driven reference resolution** — extracts non-keyword identifiers from the span text and looks them up against `symbols.name`, ranked by PageRank, to populate a "Symbols referenced in SPAN" block.
+- **Subsystem-sibling block** — top-4 same-subsystem symbols (by PageRank) included as context.
+- **Walk position** — narration prompt now includes `step idx of total`, prior step name, next step name.
+- **`PromptInput.references` + `siblings` + `walkPosition` + `docComment`** wired through `buildNodeNarrationPrompt` and `buildScopedChatPrompt`.
+- **Failure surface** — SSE `postcheck` event now emits `{status, degradedReason?, failures?: [{reason, path, startLine, endLine}]}`; SSE `done` event mirrors `degradedReason`. UI walkthrough player renders a red-bordered failure card listing each rejected citation.
+
+## [0.4.0] — 2026-05-22
+
+### Added (N1 — per-symbol doc-comment extraction)
+
+- **`schema_v3`** — `symbols.doc_comment TEXT` column. Migration handles the `ALTER TABLE` idempotently.
+- **`parsers/src/parse.ts`** `extractDocComment(defNode)` walks `effectiveDefRoot(defNode).previousSibling`, collects consecutive `comment` nodes, strips per-language markers (`//`, `#`, `;`, `/* */`). Handles Python `decorated_definition`.
+- **Ingest** populates `doc_comment` for every parsed symbol.
+- **SymbolCard UI** renders extracted doc-comment as a green-bordered blockquote between signature and call columns.
+
+## [0.3.0 / 0.3.1] — 2026-05-21
+
+### Added
+
+- **Abstraction-level rename**: PR-based levels (L1/L2/L3/L4) demoted to a density slider inside Implementation; top-level tabs now Purpose / Design / Implementation. Modules tab dropped as redundant.
+- **Design view (G-A)**: subsystem-level graph with role-colored borders, member-list aside, ghost-edge navigation.
+- **Drill-down (G-B)**: double-click subsystem to zoom into members + ghost neighbors; breadcrumb to zoom back.
+- **Filter chips (G-C)**: role / subsystem / directory / kind chips for Implementation view; AND across categories.
+- **Directory fallback (G-E)**: if macro clustering is unavailable, Design view falls back to top-level directory graph.
+
+## [0.2.x] — 2026-05-20
+
+### Added (Walkthrough series W1–W6)
+
+- Rich step titles, walkthrough spine view with next-step preview, call-site quote in step header.
+- Spine auto-focus into graph view; resizable C4 + walkthrough panels.
+
 ## [0.1.0] — 2026-05-18
 
 First tagged preview. Not a public launch; intended for a small group of testers to try on their own repos.

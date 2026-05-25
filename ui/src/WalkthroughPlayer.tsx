@@ -290,9 +290,29 @@ export function WalkthroughPlayer({
             </button>
           )}
           {narr.done && (
-            <span style={{ color: narr.status === "verified" ? "#3fb950" : "#f0b429", fontSize: 11 }}>
-              {narr.status} · {narr.modelId || "?"} · prompt v{narr.promptVersion || "?"} ·{" "}
-              {narr.attempts} attempt(s)
+            <span
+              title={
+                narr.status === "verified"
+                  ? "every citation in this narration was verified against the source file byte-for-byte"
+                  : "citation post-check rejected this narration"
+              }
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "2px 6px",
+                fontSize: 11,
+                fontWeight: 600,
+                borderRadius: 3,
+                background: narr.status === "verified" ? "#0a3a1c" : "#3a2a0a",
+                color: narr.status === "verified" ? "#3fb950" : "#f0b429",
+                border: `1px solid ${narr.status === "verified" ? "#1f6f37" : "#7a5210"}`,
+              }}
+            >
+              {narr.status === "verified" ? "✓ verified" : "△ degraded"}
+              <span style={{ fontWeight: 400, color: "#8b949e" }}>
+                · {narr.citations.length} cite{narr.citations.length === 1 ? "" : "s"} · {narr.modelId || "?"} · v{narr.promptVersion || "?"} · {narr.attempts}×
+              </span>
             </span>
           )}
         </div>

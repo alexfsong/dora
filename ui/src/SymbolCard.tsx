@@ -51,41 +51,81 @@ export function SymbolCard({ symbolId, onPickSymbol }: SymbolCardProps): React.R
         </span>
       </div>
       {card.signature && (
-        <pre
-          style={{
-            margin: "6px 0 0",
-            padding: "4px 8px",
-            background: "#161b22",
-            border: "1px solid #21262d",
-            borderRadius: 4,
-            color: "#c9d1d9",
-            fontSize: 12,
-            overflow: "auto",
-            whiteSpace: "pre-wrap",
-          }}
-        >
-          {card.signature}
-        </pre>
+        <div style={{ margin: "6px 0 0" }}>
+          <div
+            style={{
+              fontSize: 10,
+              color: "#79c0ff",
+              textTransform: "uppercase",
+              letterSpacing: 0.5,
+              marginBottom: 2,
+            }}
+            title="extracted verbatim from source; not LLM-generated"
+          >
+            signature · from source
+          </div>
+          <pre
+            style={{
+              margin: 0,
+              padding: "4px 8px",
+              background: "#161b22",
+              border: "1px solid #21262d",
+              borderRadius: 4,
+              color: "#c9d1d9",
+              fontSize: 12,
+              overflow: "auto",
+              whiteSpace: "pre-wrap",
+            }}
+          >
+            {card.signature}
+          </pre>
+        </div>
       )}
       {card.symbol.docComment && (
-        <blockquote
-          style={{
-            margin: "6px 0 0",
-            padding: "4px 8px",
-            background: "#0d1117",
-            borderLeft: "3px solid #7ee787",
-            color: "#a5d6a7",
-            fontSize: 12,
-            fontStyle: "italic",
-            whiteSpace: "pre-wrap",
-          }}
-          title="doc comment from source"
-        >
-          {card.symbol.docComment}
-        </blockquote>
+        <div style={{ margin: "6px 0 0" }}>
+          <div
+            style={{
+              fontSize: 10,
+              color: "#7ee787",
+              textTransform: "uppercase",
+              letterSpacing: 0.5,
+              marginBottom: 2,
+            }}
+            title="extracted verbatim from source; not LLM-generated"
+          >
+            doc comment · from source
+          </div>
+          <blockquote
+            style={{
+              margin: 0,
+              padding: "4px 8px",
+              background: "#0d1117",
+              borderLeft: "3px solid #7ee787",
+              color: "#a5d6a7",
+              fontSize: 12,
+              fontStyle: "italic",
+              whiteSpace: "pre-wrap",
+            }}
+          >
+            {card.symbol.docComment}
+          </blockquote>
+        </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+      <div
+        style={{
+          fontSize: 10,
+          color: "#d2a8ff",
+          textTransform: "uppercase",
+          letterSpacing: 0.5,
+          marginTop: 10,
+          marginBottom: 2,
+        }}
+        title="edges from static analysis (tree-sitter + LSP); not LLM-generated"
+      >
+        edges · from graph
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         <CardColumn title={`Calls (${card.calls.length})`} edges={card.calls} onPick={onPickSymbol} empty="leaf node" />
         <CardColumn title={`Called by (${card.calledBy.length})`} edges={card.calledBy} onPick={onPickSymbol} empty="no callers" />
       </div>
