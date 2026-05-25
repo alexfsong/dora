@@ -47,9 +47,19 @@ export function extractCitations(text: string): Citation[] {
   return out;
 }
 
+export type QuoteMatchMode = "exact" | "line-trim";
+
 export interface CitationCheckOptions {
   readonly resolvePath?: (filePath: string) => string;
   readonly readFileText?: (absPath: string) => string | null;
+  /**
+   * exact: byte-for-byte after trimEnd of whole block.
+   * line-trim: trim trailing whitespace per line + drop empty leading/trailing
+   *   lines before compare. Tolerant to formatting drift (tabs→spaces, trailing
+   *   spaces stripped by editors) while still requiring content match.
+   * Default: "line-trim".
+   */
+  readonly quoteMatch?: QuoteMatchMode;
 }
 
 export type CitationCheckReason =
@@ -83,6 +93,44 @@ function slice(text: string, startLine: number, endLine: number): string {
   return lines.slice(s, e).join("\n");
 }
 
+function normalizeLineTrim(text: string): string {
+  // Strip leading + trailing whitespace per line (LLM often re-indents tabs
+  // as spaces or vice-versa); collapse internal whitespace runs to a single
+  // space; drop empty leading/trailing lines.
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[\t ]+|[\t ]+$/g, "").replace(/[\t ]+/g, " "));
+  while (lines.length > 0 && lines[0] === "") lines.shift();
+  while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+  return lines.join("\n");
+}
+
+function quotesEqual(expected: string, actual: string, mode: QuoteMatchMode): boolean {
+  if (mode === "exact") return expected.trimEnd() === actual.trimEnd();
+  return normalizeLineTrim(expected) === normalizeLineTrim(actual);
+}
+
+// In line-trim mode, also accept the quote if its normalized form appears as
+// a contiguous block within a window around the cited range. LLMs often miss
+// the exact start line by 1-2 (e.g. omitting a leading comment line). The
+// window keeps the relaxation bounded so the cite still has to be in the
+// neighborhood, not anywhere in the file.
+function quoteAppearsNearby(
+  fullSource: string,
+  startLine: number,
+  endLine: number,
+  actual: string,
+  windowLines: number
+): boolean {
+  const sourceLines = fullSource.split(/\r?\n/);
+  const actualNorm = normalizeLineTrim(actual);
+  if (actualNorm.length === 0) return false;
+  const lo = Math.max(0, startLine - 1 - windowLines);
+  const hi = Math.min(sourceLines.length, endLine + windowLines);
+  const window = sourceLines.slice(lo, hi).join("\n");
+  return normalizeLineTrim(window).includes(actualNorm);
+}
+
 export function checkCitations(
   text: string,
   span: SpanInput,
@@ -95,6 +143,7 @@ export function checkCitations(
   const failures: { citation: Citation; reason: CitationCheckReason }[] = [];
   const resolvePath = opts.resolvePath ?? ((p: string) => p);
   const readFile = opts.readFileText ?? defaultReader;
+  const quoteMatch: QuoteMatchMode = opts.quoteMatch ?? "line-trim";
 
   for (const c of citations) {
     if (c.filePath !== span.filePath) {
@@ -112,9 +161,11 @@ export function checkCitations(
       continue;
     }
     const expected = slice(source, c.startLine, c.endLine);
-    if (expected.trimEnd() !== c.quote.trimEnd()) {
-      failures.push({ citation: c, reason: "quote-mismatch" });
+    if (quotesEqual(expected, c.quote, quoteMatch)) continue;
+    if (quoteMatch === "line-trim" && quoteAppearsNearby(source, c.startLine, c.endLine, c.quote, 5)) {
+      continue;
     }
+    failures.push({ citation: c, reason: "quote-mismatch" });
   }
   return { ok: failures.length === 0, citations, failures };
 }

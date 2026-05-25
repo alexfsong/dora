@@ -111,6 +111,10 @@ importers:
         version: 0.1.9
 
   eval:
+    dependencies:
+      '@dora/llm':
+        specifier: workspace:*
+        version: link:../llm
     devDependencies:
       '@types/node':
         specifier: ^24.12.4

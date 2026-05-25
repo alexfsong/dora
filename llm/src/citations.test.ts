@@ -131,4 +131,80 @@ function validate(token) {
     expect(r.ok).toBe(false);
     expect(r.failures[0]?.reason).toBe("file-not-found");
   });
+
+  it("line-trim mode tolerates trailing whitespace per line", () => {
+    const withTrailingWs = `
+> src/auth.ts:10-12
+\`\`\`ts
+export function validate(t: string) {
+  return t.length > 0;\t
+}
+\`\`\`
+`;
+    const r = checkCitations(withTrailingWs, span, { readFileText: reader });
+    expect(r.ok).toBe(true);
+  });
+
+  it("line-trim mode tolerates extra blank lines at ends", () => {
+    const withBlankLines = `
+> src/auth.ts:10-12
+\`\`\`ts
+
+
+export function validate(t: string) {
+  return t.length > 0;
+}
+
+
+\`\`\`
+`;
+    const r = checkCitations(withBlankLines, span, { readFileText: reader });
+    expect(r.ok).toBe(true);
+  });
+
+  it("line-trim mode accepts quote off-by-N within citation window", () => {
+    // LLM cites lines 10-12 but actually quotes lines 11-12 (dropped leading
+    // line). Window relaxation should still accept since the quote appears
+    // within source near the cited range.
+    const offByOne = `
+> src/auth.ts:10-12
+\`\`\`ts
+  return t.length > 0;
+}
+\`\`\`
+`;
+    const r = checkCitations(offByOne, span, { readFileText: reader });
+    expect(r.ok).toBe(true);
+  });
+
+  it("line-trim mode still rejects content drift", () => {
+    const drifted = `
+> src/auth.ts:10-12
+\`\`\`ts
+export function validate(token: string) {
+  return token.length > 0;
+}
+\`\`\`
+`;
+    const r = checkCitations(drifted, span, { readFileText: reader });
+    expect(r.ok).toBe(false);
+    expect(r.failures[0]?.reason).toBe("quote-mismatch");
+  });
+
+  it("exact mode is stricter than line-trim", () => {
+    const withTrailingWs = `
+> src/auth.ts:10-12
+\`\`\`ts
+export function validate(t: string) {
+  return t.length > 0;\t
+}
+\`\`\`
+`;
+    const r = checkCitations(withTrailingWs, span, {
+      readFileText: reader,
+      quoteMatch: "exact",
+    });
+    expect(r.ok).toBe(false);
+    expect(r.failures[0]?.reason).toBe("quote-mismatch");
+  });
 });
