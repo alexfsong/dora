@@ -120,6 +120,55 @@ describe("parseSource", () => {
     expect(eps[0]!.framework).toBe("flask");
   });
 
+  test("python docstrings extracted as docComment", async () => {
+    const r = await parseSource({
+      language: "python",
+      source: [
+        "def foo():",
+        '    """First line.',
+        "",
+        '    Continued.',
+        '    """',
+        "    return 1",
+        "",
+        "# leading hash comment",
+        "def bar():",
+        "    return 2",
+        "",
+        "class Baz:",
+        '    """Class doc."""',
+        "    def method(self):",
+        '        """Method doc."""',
+        "        return 3",
+      ].join("\n"),
+    });
+    const byName = new Map(r.symbols.map((s) => [s.name, s.docComment]));
+    expect(byName.get("foo")).toMatch(/^First line\.\s*\n\s*\n\s*Continued\./);
+    expect(byName.get("bar")).toBe("leading hash comment");
+    expect(byName.get("Baz")).toBe("Class doc.");
+    expect(byName.get("method")).toBe("Method doc.");
+  });
+
+  test("typescript // and JSDoc comments extracted as docComment", async () => {
+    const r = await parseSource({
+      language: "typescript",
+      source: [
+        "// foo doc",
+        "function foo() {}",
+        "",
+        "// bar doc",
+        "export function bar() {}",
+        "",
+        "/** baz doc */",
+        "export class Baz {}",
+      ].join("\n"),
+    });
+    const byName = new Map(r.symbols.map((s) => [s.name, s.docComment]));
+    expect(byName.get("foo")).toBe("foo doc");
+    expect(byName.get("bar")).toBe("bar doc");
+    expect(byName.get("Baz")).toBe("baz doc");
+  });
+
   test("fastapi route decorator detected as entry point", async () => {
     const r = await parseSource({
       language: "python",
