@@ -76,3 +76,27 @@ pre {
   border-radius: 6px;
   overflow: auto;
 }
+
+/* xyflow / ReactFlow dark-mode overrides. The package's default style.css ships
+   light-mode values (#fff backgrounds, #1a192b borders) which read as
+   "light gray on white" on top of our dark canvas — visible on edge labels,
+   minimap, attribution, and Controls buttons. */
+.react-flow {
+  --xy-edge-stroke-default: #6e7681;
+  --xy-edge-stroke-selected-default: #c9d1d9;
+  --xy-edge-label-background-color-default: #161b22;
+  --xy-edge-label-color-default: #c9d1d9;
+  --xy-attribution-background-color-default: rgba(13, 17, 23, 0.6);
+  --xy-minimap-background-color-default: #0d1117;
+  --xy-minimap-mask-background-color-default: rgba(33, 38, 45, 0.6);
+  --xy-minimap-node-background-color-default: #30363d;
+  --xy-background-pattern-dots-color-default: #30363d;
+  --xy-node-color-default: #e6edf3;
+  --xy-node-border-default: 1px solid #30363d;
+  --xy-node-background-color-default: #161b22;
+  --xy-controls-button-background-color-default: #21262d;
+  --xy-controls-button-background-color-hover-default: #30363d;
+  --xy-controls-button-color-default: #c9d1d9;
+  --xy-controls-button-color-hover-default: #e6edf3;
+  --xy-controls-button-border-color-default: #30363d;
+}
