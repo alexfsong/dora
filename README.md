@@ -66,6 +66,8 @@ ln -s "$PWD/cli/dist/index.js" /usr/local/bin/dora
 dora doctor
 ```
 
+**New?** Walk through the 10-minute end-to-end in [`docs/tutorial.md`](docs/tutorial.md).
+
 ## Commands
 
 ```
