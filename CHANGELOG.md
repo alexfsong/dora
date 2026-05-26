@@ -1,6 +1,38 @@
 # Changelog
 
-All notable changes to Dora are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this is a preview release so the format will tighten over time.
+All notable changes to Dora are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [1.0.0] — 2026-05-25
+
+First stable release. Rolls up the work between 0.1.0 and 0.8.2 into a cut intended for external users.
+
+### The wedge
+
+Dora differs from LLM-first code-comprehension tools (Understand-Anything, Cody, Greptile, Cursor's @-mentions, etc.) by **constraining LLM narration to cite real source spans and rejecting the output when those citations don't match the file**. A wrong narration becomes a visible "could not verify" placeholder with a failure reason — not a confident-sounding paragraph that's secretly wrong. See README for the comparison table.
+
+### Added vs. 0.1.0
+
+- **Citation-verified narration with retry + degraded fallback**, post-check `quoteMatch` modes (`line-trim` default, `exact` opt-in), ±5-line window relaxation for LLMs that miscount the start line.
+- **Per-symbol doc-comment extraction** across Go, TypeScript/JavaScript (`//`, `/** */`, `/* */`, walks through `export_statement` / `export_default_declaration` / `export_named_declaration` wrappers), and Python (docstrings as first stmt in body, with `r/u/b` prefixes + triple/single quotes).
+- **Rich narration prompt context**: caller / callee / referenced-symbol / sibling-symbol digests with signature + doc-comment first line + kind; walk position (step idx of total + prior / next names); module summary derived from `macro.json` + `repo-identity.json`.
+- **`@dora/eval` workspace** — live-LLM citation eval against fixed chi fixtures; `pnpm --filter @dora/eval run baseline` writes `eval/baseline.json`. 8/8 verified on chi as of this release.
+- **UI**: Purpose / Design / Implementation tabs (replacing the old PR-based L1-L4); subsystem-level graph with role-colored borders, drill-down + ghost-edges, member-list aside; filter chips (role / sub / dir / kind) for Implementation; directory fallback when macro clustering is unavailable.
+- **SymbolCard wedge labels**: `SIGNATURE · FROM SOURCE`, `DOC COMMENT · FROM SOURCE`, `EDGES · FROM GRAPH` make explicit what's deterministic vs. LLM-derived.
+- **Walkthrough verified pill**: green `✓ verified` / amber `△ degraded` chip with cite count + model + prompt version; red-bordered failure card lists each rejected citation.
+- **Tutorial** at `docs/tutorial.md` — 10-minute end-to-end on chi.
+
+### Fixed
+
+- **`server/src/routes/narration.ts`** never passed `resolvePath` to `checkCitations`, so all citations failed as `file-not-found` and every narration silently degraded. Now passes a `(p) => resolve(repoPath, p)` resolver.
+- **TS `export function foo()` lost its `// doc` comment** because `previousSibling` of `function_declaration` was the `export` keyword, not the comment. Wrapper-walking now bumps up to `export_statement` first.
+
+### Known deferred
+
+- **N7** — provider tool-use loop for narrate. Needs Ollama/claude-cli abstraction over `tools` field.
+- **Manifest layer (v2)** — per-claim YAML files under `.dora/manifest/`, stable cluster IDs, supersedes-chain, dora-forks. Design captured in `~/.claude/plans/1-let-s-dig-deeper-idempotent-rain.md`; not in this release.
+- **Empty embeddings table** — vec index is provisioned but not populated until ONNX is fully wired.
+- **No back/forward navigation history in UI App shell.**
+- **All static edges resolve `inferred`** (gopls fallback to name-match); known v0.1 limitation.
 
 ## [0.7.0] — 2026-05-25
 
