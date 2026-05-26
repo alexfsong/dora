@@ -16,10 +16,27 @@ import { WalkthroughPlayer } from "./WalkthroughPlayer.js";
 import { ChatPanel } from "./ChatPanel.js";
 import { OverviewView } from "./views/OverviewView.js";
 import { SearchPalette } from "./SearchPalette.js";
+import { useNavHistory, useApplySuppress } from "./useNavHistory.js";
 
 type Level = 1 | 2 | 3 | 4;
 type ViewId = "purpose" | "design" | "implementation";
 type RightTab = "walkthrough" | "chat";
+
+interface NavSnap {
+  view: ViewId;
+  selectedId: number | null;
+  selectedSubsystemName: string | null;
+  drillSubsystem: string | null;
+}
+
+function navEq(a: NavSnap, b: NavSnap): boolean {
+  return (
+    a.view === b.view &&
+    a.selectedId === b.selectedId &&
+    a.selectedSubsystemName === b.selectedSubsystemName &&
+    a.drillSubsystem === b.drillSubsystem
+  );
+}
 
 const VIEWS: { id: ViewId; label: string; hint: string }[] = [
   { id: "purpose", label: "Purpose", hint: "what is this repo, where to start" },
@@ -52,6 +69,81 @@ export function App(): JSX.Element {
     dirs: [],
     kinds: [],
   });
+
+  const nav = useNavHistory<NavSnap>(
+    { view: "purpose", selectedId: null, selectedSubsystemName: null, drillSubsystem: null },
+    navEq
+  );
+  const { suppress, take } = useApplySuppress();
+
+  useEffect(() => {
+    if (take()) return;
+    nav.push({
+      view,
+      selectedId: selected?.symbolId ?? null,
+      selectedSubsystemName,
+      drillSubsystem,
+    });
+  }, [view, selected?.symbolId, selectedSubsystemName, drillSubsystem]);
+
+  const applySnap = useCallback(
+    (snap: NavSnap) => {
+      suppress();
+      setView(snap.view);
+      setSelectedSubsystemName(snap.selectedSubsystemName);
+      setDrillSubsystem(snap.drillSubsystem);
+      if (snap.selectedId == null) {
+        setSelected(null);
+      } else {
+        const n = nodes.find((x) => x.symbolId === snap.selectedId);
+        if (n) setSelected(n);
+        else {
+          // Not in current node set — synthesize a stub like onPick does.
+          api
+            .walkthrough(snap.selectedId, `L${level}` as "L1" | "L2" | "L3" | "L4")
+            .then((w) => {
+              setZoomStack([]);
+              setWalk(w);
+              setSelected({
+                symbolId: snap.selectedId!,
+                score: 0,
+                name: null,
+                fqName: null,
+                kind: null,
+                span: w.walkthrough.steps[0]?.span ?? null,
+              } as GraphNode);
+            })
+            .catch((e: Error) => setErr(e.message));
+        }
+      }
+    },
+    [nodes, level, suppress]
+  );
+
+  const goBack = useCallback(() => {
+    const snap = nav.back();
+    if (snap) applySnap(snap);
+  }, [nav, applySnap]);
+
+  const goForward = useCallback(() => {
+    const snap = nav.forward();
+    if (snap) applySnap(snap);
+  }, [nav, applySnap]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Alt/Cmd+[ = back, Alt/Cmd+] = forward, like browsers
+      if ((e.metaKey || e.altKey) && e.key === "[") {
+        e.preventDefault();
+        goBack();
+      } else if ((e.metaKey || e.altKey) && e.key === "]") {
+        e.preventDefault();
+        goForward();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [goBack, goForward]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -199,6 +291,24 @@ export function App(): JSX.Element {
       <header className="dora-header">
         <strong>Dora</strong>
         <span style={{ color: "#8b949e" }}>{summary?.repoPath ?? "…"}</span>
+        <span style={{ display: "flex", gap: 2, marginLeft: 8 }}>
+          <button
+            onClick={goBack}
+            disabled={!nav.canBack}
+            style={navBtnStyle(nav.canBack)}
+            title={`back (${nav.idx}/${nav.len - 1}) · ⌥[`}
+          >
+            ←
+          </button>
+          <button
+            onClick={goForward}
+            disabled={!nav.canForward}
+            style={navBtnStyle(nav.canForward)}
+            title="forward · ⌥]"
+          >
+            →
+          </button>
+        </span>
         <span style={{ display: "flex", gap: 4, marginLeft: 16 }}>
           {VIEWS.map((v) => (
             <button
@@ -461,5 +571,18 @@ function btnStyle(active: boolean): React.CSSProperties {
     borderRadius: 4,
     padding: "2px 8px",
     cursor: "pointer",
+  };
+}
+
+function navBtnStyle(enabled: boolean): React.CSSProperties {
+  return {
+    background: "transparent",
+    color: enabled ? "inherit" : "#484f58",
+    border: "1px solid #30363d",
+    borderRadius: 4,
+    padding: "2px 8px",
+    cursor: enabled ? "pointer" : "not-allowed",
+    fontFamily: "monospace",
+    minWidth: 26,
   };
 }
