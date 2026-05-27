@@ -2,6 +2,17 @@
 
 All notable changes to Dora are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.1] — 2026-05-26
+
+### Added
+
+- **Back / forward nav** in header (`←` / `→` buttons, disabled at boundary, idx/len in tooltip). Keyboard: `⌘[` / `⌥[` back, `⌘]` / `⌥]` forward. Tracks `(view, selectedId, selectedSubsystemName, drillSubsystem)`. Filter chips + step idx intentionally not tracked (sticky settings, not navigation).
+
+### Fixed
+
+- **xyflow dark-mode**: package ships light-mode defaults (`#fff` bgs, `#1a192b` borders) which read as "light gray on white" on top of the dark canvas. `styles.css` now overrides the `--xy-*` CSS vars (edge label, minimap, attribution, Controls buttons, background dots, default node bg/border) to the dark palette.
+- **Cache hit dropped citations**: `narrate()` returned `citations: []` on cache hit, so SSE / UI / eval never saw the citation list for previously-narrated spans. Now `extractCitations(hit.narration)` re-derives them from the cached text — the post-check that originally accepted them stored the status, so the list is safe to surface.
+
 ## [1.0.0] — 2026-05-25
 
 First stable release. Rolls up the work between 0.1.0 and 0.8.2 into a cut intended for external users.

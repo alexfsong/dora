@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { buildNodeNarrationPrompt, buildScopedChatPrompt, PROMPT_VERSION } from "./prompts.js";
 import {
   checkCitations,
+  extractCitations,
   type CitationCheckOptions,
   type CitationCheckResult,
 } from "./citations.js";
@@ -107,13 +108,18 @@ export async function narrate(
       buildCacheKey(opts.cache, modelId, firstPrompt.version, input.span.text)
     );
     if (hit) {
+      // Cache stores the full LLM text including inline citations; the
+      // post-check already ran when this entry was written (the saved status
+      // reflects it). Re-extract so the caller (SSE / UI / eval) still sees
+      // the citation list on a cache hit.
+      const cited = extractCitations(hit.narration);
       return {
         text: hit.narration,
         status: hit.status,
         modelId,
         promptVersion: firstPrompt.version,
         attempts: 0,
-        citations: [],
+        citations: cited,
       };
     }
   }

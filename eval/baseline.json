@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-05-25T21:02:56.266Z",
+  "generatedAt": "2026-05-27T03:58:18.394Z",
   "serverUrl": "http://127.0.0.1:7777",
   "repoPath": "/tmp/chi",
   "total": 8,
@@ -55,7 +55,7 @@
         }
       },
       "outcome": {
-        "text": "> chi.go:60-62\n```go\nfunc NewRouter() *Mux {\n\treturn NewMux()\n}\n```\n`NewRouter` exported function, no params, returns `*Mux` pointer.\n\n> chi.go:61-61\n```go\n\treturn NewMux()\n```\nBody single line — delegate to `NewMux()`, return its result. Thin wrapper, no extra logic.\n\n> chi.go:60-60\n```go\nfunc NewRouter() *Mux {\n```\nReturn type `*Mux`. Per CONTEXT, `Mux` is HTTP route multiplexer type. Doc comment (CONTEXT) says returns Mux implementing Router interface — Router interface itself `not visible here`.\n\nBehavior beyond delegation `not visible here`.",
+        "text": "> chi.go:60-62\n```go\nfunc NewRouter() *Mux {\n\treturn NewMux()\n}\n```\n`NewRouter` declared. Takes no args, returns `*Mux`.\n\n> chi.go:60-62\n```go\n\treturn NewMux()\n```\nBody call `NewMux()`, return result direct. Per CONTEXT callee, `NewMux` sig `func NewMux() *Mux` — produces the `*Mux` value returned.\n\n> chi.go:60\n```go\nfunc NewRouter() *Mux {\n```\nReturn type `*Mux`. CONTEXT: `Mux` is HTTP route multiplexer type. Per doc comment, `NewRouter returns a new Mux object that implements the Router interface` — but interface impl claim `not visible here` in SPAN.\n\nNet: `NewRouter` thin wrapper over `NewMux`. No extra logic, no params, no error. Just alias-style constructor.",
         "status": "verified",
         "citations": [
           {
@@ -65,17 +65,12 @@
           },
           {
             "path": "chi.go",
-            "startLine": 61,
-            "endLine": 61
-          },
-          {
-            "path": "chi.go",
             "startLine": 60,
-            "endLine": 60
+            "endLine": 62
           }
         ],
-        "elapsedMs": 8134,
-        "attempts": 1,
+        "elapsedMs": 41,
+        "attempts": 0,
         "modelId": "claude-opus-4-7",
         "promptVersion": "node-narration@1"
       },
@@ -115,7 +110,7 @@
         }
       },
       "outcome": {
-        "text": "`Handler` method on `Middlewares` type. Build `http.Handler` from middleware chain.\n\n> chain.go:12-14\n```go\nfunc (mws Middlewares) Handler(h http.Handler) http.Handler {\n\treturn &ChainHandler{h, chain(mws, h), mws}\n}\n```\n\nReceiver `mws Middlewares`. Take `h http.Handler` as final handler. Return `http.Handler`.\n\n> chain.go:12-14\n```go\nfunc (mws Middlewares) Handler(h http.Handler) http.Handler {\n```\n\nReturn pointer to `ChainHandler` struct. Three fields: `h`, composed chain, `mws`.\n\n> chain.go:12-14\n```go\n\treturn &ChainHandler{h, chain(mws, h), mws}\n```\n\nMiddle field call `chain(mws, h)` — builds composed handler from middleware stack + endpoint `h`. Per CONTEXT, `chain` \"builds a http.Handler composed of an inline middleware stack and endpoint\". Other field meanings beyond names `h`/`mws` not visible here.\n\n> chain.go:12-14\n```go\n\treturn &ChainHandler{h, chain(mws, h), mws}\n```",
+        "text": "`Handler` method on `Middlewares` slice. Build http.Handler from chain.\n\n> chain.go:12-14\n```go\nfunc (mws Middlewares) Handler(h http.Handler) http.Handler {\n\treturn &ChainHandler{h, chain(mws, h), mws}\n}\n```\n\nTakes `h http.Handler`, returns `http.Handler`. Receiver `mws Middlewares`.\n\n> chain.go:12-12\n```go\nfunc (mws Middlewares) Handler(h http.Handler) http.Handler {\n```\n\nReturns pointer to `ChainHandler`, built with three fields: `h`, result of `chain(mws, h)`, and `mws`.\n\n> chain.go:13-13\n```go\n\treturn &ChainHandler{h, chain(mws, h), mws}\n```\n\n`chain(mws, h)` composes middleware stack `mws` with endpoint `h` into single handler (per CONTEXT callee doc). Field meanings beyond positional construction: not visible here.",
         "status": "verified",
         "citations": [
           {
@@ -126,21 +121,16 @@
           {
             "path": "chain.go",
             "startLine": 12,
-            "endLine": 14
+            "endLine": 12
           },
           {
             "path": "chain.go",
-            "startLine": 12,
-            "endLine": 14
-          },
-          {
-            "path": "chain.go",
-            "startLine": 12,
-            "endLine": 14
+            "startLine": 13,
+            "endLine": 13
           }
         ],
-        "elapsedMs": 6781,
-        "attempts": 1,
+        "elapsedMs": 20,
+        "attempts": 0,
         "modelId": "claude-opus-4-7",
         "promptVersion": "node-narration@1"
       },
@@ -172,22 +162,17 @@
         }
       },
       "outcome": {
-        "text": "> middleware/compress.go:253-253\n```go\ntype EncoderFunc func(w io.Writer, level int) io.Writer\n```\n\n`EncoderFunc` define function type. Take `io.Writer` plus `int`, return `io.Writer`.\n\n> middleware/compress.go:253-253\n```go\ntype EncoderFunc func(w io.Writer, level int) io.Writer\n```\n\nParam `w io.Writer` = writer to wrap. Param `level int` = compression level. Return `io.Writer` = wrapped writer.\n\nPer doc comment: wraps provided `io.Writer` with streaming compression algorithm, returns it; on failure returns nil. Other behavior (who calls, what algorithm) — not visible here.",
+        "text": "> middleware/compress.go:253-253\n```go\ntype EncoderFunc func(w io.Writer, level int) io.Writer\n```\n\n`EncoderFunc` = named function type. Takes `io.Writer` + `int`, returns `io.Writer`.\n\nDoc (CONTEXT): wraps given `io.Writer` with streaming compression algorithm, returns wrapped writer. `level` param = compression level. On failure, return nil.\n\nUse as plug-in encoder slot — `SetEncoder` (sibling, line 147) takes `EncoderFunc` arg to register compression algorithm impl. Rest of behavior `not visible here`.",
         "status": "verified",
         "citations": [
           {
             "path": "middleware/compress.go",
             "startLine": 253,
             "endLine": 253
-          },
-          {
-            "path": "middleware/compress.go",
-            "startLine": 253,
-            "endLine": 253
           }
         ],
-        "elapsedMs": 5089,
-        "attempts": 1,
+        "elapsedMs": 4,
+        "attempts": 0,
         "modelId": "claude-opus-4-7",
         "promptVersion": "node-narration@1"
       },
@@ -219,7 +204,7 @@
         }
       },
       "outcome": {
-        "text": "> _examples/custom-handler/main.go:10-10\n```go\ntype Handler func(w http.ResponseWriter, r *http.Request) error\n```\nSPAN declare named type `Handler`. It function type, not struct.\n\n> _examples/custom-handler/main.go:10-10\n```go\ntype Handler func(w http.ResponseWriter, r *http.Request) error\n```\nTakes two params: `http.ResponseWriter` and `*http.Request`. Standard net/http handler signature shape.\n\n> _examples/custom-handler/main.go:10-10\n```go\ntype Handler func(w http.ResponseWriter, r *http.Request) error\n```\nDifference from stdlib `http.HandlerFunc`: this return `error`. Lets caller propagate handler failure instead of swallow.\n\nHow `Handler` get used by callers, or where error gets handled: not visible here.",
+        "text": "> _examples/custom-handler/main.go:10-10\n```go\ntype Handler func(w http.ResponseWriter, r *http.Request) error\n```\nDefines named type `Handler`. Func type, not struct.\n\n> _examples/custom-handler/main.go:10-10\n```go\ntype Handler func(w http.ResponseWriter, r *http.Request) error\n```\nSignature take two args: `w http.ResponseWriter` (write response), `r *http.Request` (incoming request). Pointer for request.\n\n> _examples/custom-handler/main.go:10-10\n```go\ntype Handler func(w http.ResponseWriter, r *http.Request) error\n```\nReturn `error`. Differ from stdlib `http.HandlerFunc` — that return nothing. This let handler bubble up error to caller.\n\nWhat caller do with error: not visible here.",
         "status": "verified",
         "citations": [
           {
@@ -238,8 +223,8 @@
             "endLine": 10
           }
         ],
-        "elapsedMs": 6315,
-        "attempts": 1,
+        "elapsedMs": 3,
+        "attempts": 0,
         "modelId": "claude-opus-4-7",
         "promptVersion": "node-narration@1"
       },
@@ -271,7 +256,7 @@
         }
       },
       "outcome": {
-        "text": "`InsertRoute` add route to radix trie. Loop search down tree, insert/split nodes as needed, return final node.\n\n> tree.go:139-143\n```go\nfunc (n *node) InsertRoute(method methodTyp, pattern string, handler http.Handler) *node {\n\tvar parent *node\n\tsearch := pattern\n\n\tfor {\n```\n\nSearch empty = key exhausted. Set leaf handler on current node, return it.\n\n> tree.go:144-149\n```go\n\t\t// Handle key exhaustion\n\t\tif len(search) == 0 {\n\t\t\t// Insert or update the node's leaf handler\n\t\t\tn.setEndpoint(method, handler, pattern)\n\t\t\treturn n\n\t\t}\n```\n\nIf first char `{` or `*`, segment is param/wild. Call `patNextSegment` get tail, type, regex, end index. Regex type set prefix to regex pattern.\n\n> tree.go:151-164\n```go\n\t\tvar label = search[0]\n\t\tvar segTail byte\n\t\tvar segEndIdx int\n\t\tvar segTyp nodeTyp\n\t\tvar segRexpat string\n\t\tif label == '{' || label == '*' {\n\t\t\tsegTyp, _, segRexpat, segTail, _, segEndIdx = patNextSegment(search)\n\t\t}\n\n\t\tvar prefix string\n\t\tif segTyp == ntRegexp {\n\t\t\tprefix = segRexpat\n\t\t}\n```\n\nFind matching edge via `getEdge`. No edge = make new child, add to parent, set handler, return.\n\n> tree.go:166-178\n```go\n\t\t// Look for the edge to attach to\n\t\tparent = n\n\t\tn = n.getEdge(segTyp, label, segTail, prefix)\n\n\t\t// No edge, create one\n\t\tif n == nil {\n\t\t\tchild := &node{label: label, tail: segTail, prefix: search}\n\t\t\thn := parent.addChild(child, search)\n\t\t\thn.setEndpoint(method, handler, pattern)\n\n\t\t\treturn hn\n\t\t}\n```\n\nEdge found, param/wild node (`typ > ntStatic`): trim param segment from search, loop again.\n\n> tree.go:180-189\n```go\n\t\t// Found an edge to match the pattern\n\n\t\tif n.typ > ntStatic {\n\t\t\t// We found a param node, trim the param from the search path and continue.\n\t\t\t// This param/wild pattern segment would already be on the tree from a previous\n\t\t\t// call to addChild when creating a new node.\n\t\t\tsearch = search[segEndIdx:]\n\t\t\tcontinue\n\t\t}\n```\n\nStatic node: compute `longestPrefix`. If common prefix covers whole node prefix, trim search, keep going.\n\n> tree.go:191-198\n```go\n\t\tcommonPrefix := longestPrefix(search, n.prefix)\n\t\tif commonPrefix == len(n.prefix) {\n\t\t\t// the common prefix is as long as the current node's prefix we're attempting to insert.\n\t\t\t// keep the search going.\n\t\t\tsearch = search[commonPrefix:]\n\t\t\tcontinue\n\t\t}\n```\n\nElse split node. New static child holds shared prefix, replaces old in parent. Old node trimmed to suffix, re-added under child.\n\n> tree.go:200-211\n```go\n\t\t// Split the node\n\t\tchild := &node{\n\t\t\ttyp:    ntStatic,\n\t\t\tprefix: search[:commonPrefix],\n\t\t}\n\t\tparent.replaceChild(search[0], segTail, child)\n\n\t\t// Restore the existing node\n\t\tn.label = n.prefix[commonPrefix]\n\t\tn.prefix = n.prefix[commonPrefix:]\n\t\tchild.addChild(n, n.prefix)\n```\n\nAfter split: if new key exhausted, set handler on split child, return. Else make subchild for remaining search, add under child, set handler, return.\n\n> tree.go:213-228\n```go\n\t\t// If the new key is a subset, set the method/handler on this node and finish.\n\t\tsearch = search[commonPrefix:]\n\t\tif len(search) == 0 {\n\t\t\tchild.setEndpoint(method, handler, pattern)\n\t\t\treturn child\n\t\t}\n\n\t\t// Create a new edge for the node\n\t\tsubchild := &node{\n\t\t\ttyp:    ntStatic,\n\t\t\tlabel:  search[0],\n\t\t\tprefix: search,\n\t\t}\n\t\thn := child.addChild(subchild, search)\n\t\thn.setEndpoint(method, handler, pattern)\n\t\treturn hn\n```",
+        "text": "`InsertRoute` walk trie loop, insert pattern+handler for method. Returns landing node.\n\n> tree.go:139-143\n```go\nfunc (n *node) InsertRoute(method methodTyp, pattern string, handler http.Handler) *node {\n\tvar parent *node\n\tsearch := pattern\n\n\tfor {\n```\n\nBase case: search empty → set leaf handler on current node, return it.\n\n> tree.go:144-149\n```go\n\t\t// Handle key exhaustion\n\t\tif len(search) == 0 {\n\t\t\t// Insert or update the node's leaf handler\n\t\t\tn.setEndpoint(method, handler, pattern)\n\t\t\treturn n\n\t\t}\n```\n\nIf first char `{` or `*`, segment is param/wild — pull segment details (type, tail, regex pattern, end index) from `patNextSegment`. Regex type uses regex pattern as edge prefix.\n\n> tree.go:151-164\n```go\n\t\tvar label = search[0]\n\t\tvar segTail byte\n\t\tvar segEndIdx int\n\t\tvar segTyp nodeTyp\n\t\tvar segRexpat string\n\t\tif label == '{' || label == '*' {\n\t\t\tsegTyp, _, segRexpat, segTail, _, segEndIdx = patNextSegment(search)\n\t\t}\n\n\t\tvar prefix string\n\t\tif segTyp == ntRegexp {\n\t\t\tprefix = segRexpat\n\t\t}\n```\n\nFind matching edge via `getEdge`. None found → make child with whole search as prefix, attach, set endpoint, return.\n\n> tree.go:166-178\n```go\n\t\t// Look for the edge to attach to\n\t\tparent = n\n\t\tn = n.getEdge(segTyp, label, segTail, prefix)\n\n\t\t// No edge, create one\n\t\tif n == nil {\n\t\t\tchild := &node{label: label, tail: segTail, prefix: search}\n\t\t\thn := parent.addChild(child, search)\n\t\t\thn.setEndpoint(method, handler, pattern)\n\n\t\t\treturn hn\n\t\t}\n```\n\nEdge found. If param/wild node (`typ > ntStatic`), trim segment off search, loop again. If static and common prefix covers whole node prefix, trim and loop.\n\n> tree.go:180-198\n```go\n\t\tif n.typ > ntStatic {\n\t\t\t// We found a param node, trim the param from the search path and continue.\n\t\t\t// This param/wild pattern segment would already be on the tree from a previous\n\t\t\t// call to addChild when creating a new node.\n\t\t\tsearch = search[segEndIdx:]\n\t\t\tcontinue\n\t\t}\n\n\t\t// Static nodes fall below here.\n\t\t// Determine longest prefix of the search key on match.\n\t\tcommonPrefix := longestPrefix(search, n.prefix)\n\t\tif commonPrefix == len(n.prefix) {\n\t\t\t// the common prefix is as long as the current node's prefix we're attempting to insert.\n\t\t\t// keep the search going.\n\t\t\tsearch = search[commonPrefix:]\n\t\t\tcontinue\n\t\t}\n```\n\nPartial match → split node. New static `child` holds shared prefix, replaces old in parent. Old node `n` reparented under child with trimmed prefix.\n\n> tree.go:200-213\n```go\n\t\t// Split the node\n\t\tchild := &node{\n\t\t\ttyp:    ntStatic,\n\t\t\tprefix: search[:commonPrefix],\n\t\t}\n\t\tparent.replaceChild(search[0], segTail, child)\n\n\t\t// Restore the existing node\n\t\tn.label = n.prefix[commonPrefix]\n\t\tn.prefix = n.prefix[commonPrefix:]\n\t\tchild.addChild(n, n.prefix)\n```\n\nAfter split: remaining search empty → endpoint on split child, return. Else add new sub-edge holding rest, set endpoint, return it.\n\n> tree.go:215-228\n```go\n\t\tsearch = search[commonPrefix:]\n\t\tif len(search) == 0 {\n\t\t\tchild.setEndpoint(method, handler, pattern)\n\t\t\treturn child\n\t\t}\n\n\t\t// Create a new edge for the node\n\t\tsubchild := &node{\n\t\t\ttyp:    ntStatic,\n\t\t\tlabel:  search[0],\n\t\t\tprefix: search,\n\t\t}\n\t\thn := child.addChild(subchild, search)\n\t\thn.setEndpoint(method, handler, pattern)\n\t\treturn hn\n```",
         "status": "verified",
         "citations": [
           {
@@ -297,26 +282,21 @@
           {
             "path": "tree.go",
             "startLine": 180,
-            "endLine": 189
-          },
-          {
-            "path": "tree.go",
-            "startLine": 191,
             "endLine": 198
           },
           {
             "path": "tree.go",
             "startLine": 200,
-            "endLine": 211
+            "endLine": 213
           },
           {
             "path": "tree.go",
-            "startLine": 213,
+            "startLine": 215,
             "endLine": 228
           }
         ],
-        "elapsedMs": 15442,
-        "attempts": 1,
+        "elapsedMs": 4,
+        "attempts": 0,
         "modelId": "claude-opus-4-7",
         "promptVersion": "node-narration@1"
       },
@@ -347,7 +327,7 @@
         }
       },
       "outcome": {
-        "text": "`cW` = colorWrite. Write string to writer, optionally wrap in color codes.\n\n> middleware/terminal.go:55-63\n```go\nfunc cW(w io.Writer, useColor bool, color []byte, s string, args ...interface{}) {\n\tif IsTTY && useColor {\n\t\tw.Write(color)\n\t}\n\tfmt.Fprintf(w, s, args...)\n\tif IsTTY && useColor {\n\t\tw.Write(reset)\n\t}\n}\n```\n\nTakes writer `w`, bool `useColor`, color bytes, format string `s`, variadic `args`.\n\n> middleware/terminal.go:55-55\n```go\nfunc cW(w io.Writer, useColor bool, color []byte, s string, args ...interface{}) {\n```\n\nBefore content, if `IsTTY` true and `useColor` true, write color bytes to `w`.\n\n> middleware/terminal.go:56-58\n```go\n\tif IsTTY && useColor {\n\t\tw.Write(color)\n\t}\n```\n\nThen write formatted string with args via `fmt.Fprintf`.\n\n> middleware/terminal.go:59-59\n```go\n\tfmt.Fprintf(w, s, args...)\n```\n\nAfter content, same `IsTTY && useColor` gate writes `reset` to `w` — close color escape.\n\n> middleware/terminal.go:60-62\n```go\n\tif IsTTY && useColor {\n\t\tw.Write(reset)\n\t}\n```\n\nWhat `IsTTY` and `reset` are: `not visible here`.",
+        "text": "`cW` write colored text to writer. Color wrap optional.\n\n> middleware/terminal.go:55-63\n```go\nfunc cW(w io.Writer, useColor bool, color []byte, s string, args ...interface{}) {\n```\nTake writer `w`, bool `useColor`, color bytes, format string `s`, variadic `args`. Doc comment name `colorWrite`.\n\nColor prefix only if TTY and `useColor` both true.\n\n> middleware/terminal.go:56-58\n```go\n\tif IsTTY && useColor {\n\t\tw.Write(color)\n\t}\n```\nWrite `color` bytes first. Guard `IsTTY && useColor` — no color when not terminal or disabled.\n\nBody always write formatted text.\n\n> middleware/terminal.go:59\n```go\n\tfmt.Fprintf(w, s, args...)\n```\n`Fprintf` format `s` with `args` to `w`. Runs regardless of color.\n\nReset after, same guard.\n\n> middleware/terminal.go:60-62\n```go\n\tif IsTTY && useColor {\n\t\tw.Write(reset)\n\t}\n```\nWrite `reset` bytes to undo color. Same `IsTTY && useColor` condition — pair with prefix so color not leak past this text.\n\nNet: wrap formatted output in color escape + reset, but only on TTY with color on. Else plain text. `IsTTY` value not visible here.",
         "status": "verified",
         "citations": [
           {
@@ -357,18 +337,8 @@
           },
           {
             "path": "middleware/terminal.go",
-            "startLine": 55,
-            "endLine": 55
-          },
-          {
-            "path": "middleware/terminal.go",
             "startLine": 56,
             "endLine": 58
-          },
-          {
-            "path": "middleware/terminal.go",
-            "startLine": 59,
-            "endLine": 59
           },
           {
             "path": "middleware/terminal.go",
@@ -376,8 +346,8 @@
             "endLine": 62
           }
         ],
-        "elapsedMs": 7763,
-        "attempts": 1,
+        "elapsedMs": 4,
+        "attempts": 0,
         "modelId": "claude-opus-4-7",
         "promptVersion": "node-narration@1"
       },
@@ -414,7 +384,7 @@
         }
       },
       "outcome": {
-        "text": "`testRequest` test helper. Build + send HTTP request, return response + body string.\n\n> mux_test.go:1983-1983\n```go\nfunc testRequest(t *testing.T, ts *httptest.Server, method, path string, body io.Reader) (*http.Response, string) {\n```\n\nBuild request from method, test server URL + path, body. On error, `t.Fatal` and return nils.\n\n> mux_test.go:1984-1988\n```go\n\treq, err := http.NewRequest(method, ts.URL+path, body)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n```\n\nSend request via default client. Error → fatal, return empty.\n\n> mux_test.go:1990-1994\n```go\n\tresp, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n```\n\nRead whole body to bytes. Error → fatal, return empty.\n\n> mux_test.go:1996-2000\n```go\n\trespBody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n```\n\nClose body deferred. Note: `defer` after `ReadAll`, so runs at function return.\n\n> mux_test.go:2001-2001\n```go\n\tdefer resp.Body.Close()\n```\n\nReturn response + body as string.\n\n> mux_test.go:2003-2003\n```go\n\treturn resp, string(respBody)\n```",
+        "text": "`testRequest` helper for HTTP tests. Build request, send, read body, return response + body string.\n\n> mux_test.go:1983-1983\n```go\nfunc testRequest(t *testing.T, ts *httptest.Server, method, path string, body io.Reader) (*http.Response, string) {\n```\nTake test handle, test server, HTTP method, path, body reader. Return response pointer + body string.\n\n> mux_test.go:1984-1988\n```go\n\treq, err := http.NewRequest(method, ts.URL+path, body)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n```\nBuild request from method, `ts.URL+path`, body. On error, `t.Fatal` and return nil + empty.\n\n> mux_test.go:1990-1994\n```go\n\tresp, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n```\nSend request via default client. Error → fatal, return nil + empty.\n\n> mux_test.go:1996-2000\n```go\n\trespBody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t\treturn nil, \"\"\n\t}\n```\nRead whole response body. Error → fatal, return nil + empty.\n\n> mux_test.go:2001-2001\n```go\n\tdefer resp.Body.Close()\n```\nDefer body close. Note: defer set after `ReadAll`, so close run on function return.\n\n> mux_test.go:2003-2003\n```go\n\treturn resp, string(respBody)\n```\nReturn response + body as string.",
         "status": "verified",
         "citations": [
           {
@@ -448,8 +418,8 @@
             "endLine": 2003
           }
         ],
-        "elapsedMs": 7265,
-        "attempts": 1,
+        "elapsedMs": 3,
+        "attempts": 0,
         "modelId": "claude-opus-4-7",
         "promptVersion": "node-narration@1"
       },
@@ -486,7 +456,7 @@
         }
       },
       "outcome": {
-        "text": "`URLParam` take request + key, return matched URL param string.\n\n> context.go:10-15\n```go\nfunc URLParam(r *http.Request, key string) string {\n```\n\nFirst grab route context from request context. Guard nil.\n\n> context.go:10-15\n```go\n\tif rctx := RouteContext(r.Context()); rctx != nil {\n```\n\nContext exist → delegate to its `URLParam` method, return that value.\n\n> context.go:10-15\n```go\n\t\treturn rctx.URLParam(key)\n```\n\nNo route context → return empty string fallback.\n\n> context.go:10-15\n```go\n\treturn \"\"\n```\n\n`RouteContext` source and `URLParam` method internals not visible here.",
+        "text": "`URLParam` free function. Pull URL param from request by key.\n\n> context.go:10-15\n```go\nfunc URLParam(r *http.Request, key string) string {\n```\n\nGet routing context from request context first. `RouteContext` extract chi `*Context`.\n\n> context.go:11\n```go\n\tif rctx := RouteContext(r.Context()); rctx != nil {\n```\n\nIf context exist (non-nil), delegate to `*Context` method `URLParam` with same key. Return its result.\n\n> context.go:11-13\n```go\n\tif rctx := RouteContext(r.Context()); rctx != nil {\n\t\treturn rctx.URLParam(key)\n\t}\n```\n\nNo routing context found → return empty string. Fallback when no chi routing on request.\n\n> context.go:14\n```go\n\treturn \"\"\n```\n\nPer CONTEXT, `RouteContext` returns chi routing `*Context`; the called method `URLParam` returns \"the corresponding URL parameter value\". Wiring beyond SPAN body: not visible here.",
         "status": "verified",
         "citations": [
           {
@@ -496,22 +466,12 @@
           },
           {
             "path": "context.go",
-            "startLine": 10,
-            "endLine": 15
-          },
-          {
-            "path": "context.go",
-            "startLine": 10,
-            "endLine": 15
-          },
-          {
-            "path": "context.go",
-            "startLine": 10,
-            "endLine": 15
+            "startLine": 11,
+            "endLine": 13
           }
         ],
-        "elapsedMs": 5790,
-        "attempts": 1,
+        "elapsedMs": 3,
+        "attempts": 0,
         "modelId": "claude-opus-4-7",
         "promptVersion": "node-narration@1"
       },
