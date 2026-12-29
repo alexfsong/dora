@@ -54,9 +54,7 @@ function buildIdentity(ctx: ServerContext): RepoIdentity {
   const language = langRow?.language ?? null;
 
   const counts = ctx.db
-    .prepare(
-      `SELECT (SELECT COUNT(*) FROM files) AS f, (SELECT COUNT(*) FROM symbols) AS s`,
-    )
+    .prepare(`SELECT (SELECT COUNT(*) FROM files) AS f, (SELECT COUNT(*) FROM symbols) AS s`)
     .get() as { f: number; s: number };
 
   let name = basename(root);
@@ -166,10 +164,10 @@ function extractReadmeFirstParagraph(root: string): string | null {
       }
       continue;
     }
-    if (/^#+\s/.test(line)) continue;                  // markdown headings
+    if (/^#+\s/.test(line)) continue; // markdown headings
     if (/^=+$/.test(line) || /^-+$/.test(line)) continue; // setext underlines
-    if (/^!\[/.test(line)) continue;                    // badge images
-    if (/^\[!\[/.test(line)) continue;                  // linked badges
+    if (/^!\[/.test(line)) continue; // badge images
+    if (/^\[!\[/.test(line)) continue; // linked badges
     if (/^<.*>$/.test(line) && !/[a-z]{4,}/.test(line)) continue; // bare html
     buf.push(line);
   }

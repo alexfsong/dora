@@ -96,13 +96,13 @@ export function registerMacroRoutes(app: FastifyInstance, ctx: ServerContext): v
 
 function runHybridScript(repoPath: string, outPath: string): Promise<void> {
   return new Promise((resolveProm, rejectProm) => {
-    const proc = spawn(
-      process.execPath,
-      [SCRIPT_PATH, repoPath, "--json", `--out=${outPath}`],
-      { stdio: ["ignore", "pipe", "pipe"] },
-    );
+    const proc = spawn(process.execPath, [SCRIPT_PATH, repoPath, "--json", `--out=${outPath}`], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     let stderr = "";
-    proc.stderr.on("data", (b) => { stderr += b.toString(); });
+    proc.stderr.on("data", (b) => {
+      stderr += b.toString();
+    });
     proc.on("error", rejectProm);
     proc.on("close", (code) => {
       if (code === 0) resolveProm();

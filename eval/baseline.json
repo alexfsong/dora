@@ -49,9 +49,7 @@
               "path": "chi.go"
             }
           ],
-          "mustMention": [
-            "Mux"
-          ]
+          "mustMention": ["Mux"]
         }
       },
       "outcome": {
@@ -103,10 +101,7 @@
               "path": "middleware/route_headers.go"
             }
           ],
-          "mustMention": [
-            "middleware",
-            "chain"
-          ]
+          "mustMention": ["middleware", "chain"]
         }
       },
       "outcome": {
@@ -155,10 +150,7 @@
               "path": "middleware/compress.go"
             }
           ],
-          "mustMention": [
-            "compress",
-            "Writer"
-          ]
+          "mustMention": ["compress", "Writer"]
         }
       },
       "outcome": {
@@ -197,10 +189,7 @@
               "path": "_examples/custom-handler/main.go"
             }
           ],
-          "mustMention": [
-            "error",
-            "Handler"
-          ]
+          "mustMention": ["error", "Handler"]
         }
       },
       "outcome": {
@@ -249,10 +238,7 @@
               "path": "tree.go"
             }
           ],
-          "mustMention": [
-            "route",
-            "tree"
-          ]
+          "mustMention": ["route", "tree"]
         }
       },
       "outcome": {
@@ -321,9 +307,7 @@
               "path": "middleware/terminal.go"
             }
           ],
-          "mustMention": [
-            "color"
-          ]
+          "mustMention": ["color"]
         }
       },
       "outcome": {
@@ -377,10 +361,7 @@
               "path": "middleware/middleware_test.go"
             }
           ],
-          "mustMention": [
-            "test",
-            "request"
-          ]
+          "mustMention": ["test", "request"]
         }
       },
       "outcome": {
@@ -449,10 +430,7 @@
               "path": "middleware/value.go"
             }
           ],
-          "mustMention": [
-            "URL",
-            "param"
-          ]
+          "mustMention": ["URL", "param"]
         }
       },
       "outcome": {

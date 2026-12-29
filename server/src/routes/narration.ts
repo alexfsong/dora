@@ -11,7 +11,12 @@ import {
   type WalkPosition,
 } from "@dora/llm";
 import type { ServerContext } from "../types.js";
-import { loadMacro, loadIdentity, subsystemForFile, subsystemForSymbol } from "../lib/macro-lookup.js";
+import {
+  loadMacro,
+  loadIdentity,
+  subsystemForFile,
+  subsystemForSymbol,
+} from "../lib/macro-lookup.js";
 import {
   fetchSymbolDigests,
   findSymbolBySpan,
@@ -238,9 +243,7 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
       span: req.body.span,
       callers: userCallers ?? built?.callers ?? [],
       callees: userCallees ?? built?.callees ?? [],
-      ...(built?.references && built.references.length > 0
-        ? { references: built.references }
-        : {}),
+      ...(built?.references && built.references.length > 0 ? { references: built.references } : {}),
       ...(built?.siblings && built.siblings.length > 0 ? { siblings: built.siblings } : {}),
       ...(req.body.walkPosition ? { walkPosition: req.body.walkPosition } : {}),
       ...(moduleSummary ? { moduleSummary } : {}),
@@ -307,9 +310,7 @@ export function registerNarrationRoutes(app: FastifyInstance, ctx: ServerContext
       span: req.body.span,
       callers: userCallers ?? built?.callers ?? [],
       callees: userCallees ?? built?.callees ?? [],
-      ...(built?.references && built.references.length > 0
-        ? { references: built.references }
-        : {}),
+      ...(built?.references && built.references.length > 0 ? { references: built.references } : {}),
       ...(built?.siblings && built.siblings.length > 0 ? { siblings: built.siblings } : {}),
       userQuestion: req.body.question,
       ...(moduleSummary ? { moduleSummary } : {}),

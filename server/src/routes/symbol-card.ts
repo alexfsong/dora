@@ -40,7 +40,8 @@ export interface SymbolCard {
   metrics: { lines: number; outDegree: number; inDegree: number };
 }
 
-const TEST_PATH_RE = /(?:^|\/)_?tests?\/|_test\.(?:go|py|ts|tsx|js|jsx)$|\.test\.(?:ts|tsx|js|jsx)$|\.spec\.(?:ts|tsx|js|jsx)$|__tests__/i;
+const TEST_PATH_RE =
+  /(?:^|\/)_?tests?\/|_test\.(?:go|py|ts|tsx|js|jsx)$|\.test\.(?:ts|tsx|js|jsx)$|\.spec\.(?:ts|tsx|js|jsx)$|__tests__/i;
 
 export function registerSymbolCardRoutes(app: FastifyInstance, ctx: ServerContext): void {
   app.get<{ Params: { id: string } }>("/symbol/:id/card", async (req, reply) => {
@@ -61,7 +62,7 @@ export function registerSymbolCardRoutes(app: FastifyInstance, ctx: ServerContex
            JOIN files f ON f.id = s.file_id
            LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
            LEFT JOIN communities c ON c.symbol_id = s.id
-          WHERE s.id = ?`,
+          WHERE s.id = ?`
       )
       .get(symId) as unknown as SymbolRow | undefined;
 
@@ -104,7 +105,7 @@ export function registerSymbolCardRoutes(app: FastifyInstance, ctx: ServerContex
            JOIN files f ON f.id = s.file_id
            LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
           WHERE e.from_symbol_id = ? AND e.kind = 'call'
-          ORDER BY p.score DESC`,
+          ORDER BY p.score DESC`
       )
       .all(symId) as unknown as EdgeRow[];
 
@@ -120,7 +121,7 @@ export function registerSymbolCardRoutes(app: FastifyInstance, ctx: ServerContex
            JOIN files f ON f.id = s.file_id
            LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
           WHERE e.to_symbol_id = ? AND e.kind = 'call'
-          ORDER BY p.score DESC`,
+          ORDER BY p.score DESC`
       )
       .all(symId) as unknown as EdgeRow[];
 
@@ -141,7 +142,11 @@ export function registerSymbolCardRoutes(app: FastifyInstance, ctx: ServerContex
     const calledBy = allInbound.filter((r) => !TEST_PATH_RE.test(r.filePath)).slice(0, 20);
 
     // Community sibling count + label (top-3 names from same community by PR).
-    let communityInfo: SymbolCard["community"] = { id: sym.community, siblingCount: 0, label: null };
+    let communityInfo: SymbolCard["community"] = {
+      id: sym.community,
+      siblingCount: 0,
+      label: null,
+    };
     if (sym.community != null) {
       const siblings = ctx.db
         .prepare(
@@ -151,18 +156,21 @@ export function registerSymbolCardRoutes(app: FastifyInstance, ctx: ServerContex
              LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
             WHERE c.community_id = ?
             ORDER BY pr DESC
-            LIMIT 5`,
+            LIMIT 5`
         )
         .all(sym.community) as { name: string; pr: number }[];
       const count = (
-        ctx.db.prepare(`SELECT COUNT(*) AS n FROM communities WHERE community_id = ?`).get(
-          sym.community,
-        ) as { n: number }
+        ctx.db
+          .prepare(`SELECT COUNT(*) AS n FROM communities WHERE community_id = ?`)
+          .get(sym.community) as { n: number }
       ).n;
       communityInfo = {
         id: sym.community,
         siblingCount: count,
-        label: siblings.slice(0, 3).map((s) => s.name).join(" · "),
+        label: siblings
+          .slice(0, 3)
+          .map((s) => s.name)
+          .join(" · "),
       };
     }
 

@@ -70,7 +70,10 @@ export function WalkthroughPlayer({
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    api.macro().then(setMacro).catch(() => undefined);
+    api
+      .macro()
+      .then(setMacro)
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -82,10 +85,13 @@ export function WalkthroughPlayer({
     api
       .source(site.filePath, site.startLine, site.startLine, 0)
       .then((src) => {
-        if (!aborted) setCallSite({ filePath: site.filePath, startLine: site.startLine, text: src.text });
+        if (!aborted)
+          setCallSite({ filePath: site.filePath, startLine: site.startLine, text: src.text });
       })
       .catch(() => undefined);
-    return () => { aborted = true; };
+    return () => {
+      aborted = true;
+    };
   }, [idx, steps]);
 
   useEffect(() => {
@@ -171,7 +177,7 @@ export function WalkthroughPlayer({
   const prev = idx > 0 ? steps[idx - 1] : undefined;
   const next = idx < steps.length - 1 ? steps[idx + 1] : undefined;
   const role = step.subsystemRole;
-  const roleColor = role ? ROLE_COLORS[role] ?? { bg: "#21262d", fg: "#8b949e" } : null;
+  const roleColor = role ? (ROLE_COLORS[role] ?? { bg: "#21262d", fg: "#8b949e" }) : null;
 
   return (
     <div style={{ display: "flex", height: "100%", minHeight: 320 }}>
@@ -203,25 +209,57 @@ export function WalkthroughPlayer({
               <span style={{ color: "#6e7681", fontSize: 11 }}>{step.symbolKind}</span>
             )}
             {step.subsystemName && roleColor && (
-              <span style={{
-                background: roleColor.bg, color: roleColor.fg,
-                padding: "1px 7px", borderRadius: 3, fontSize: 10,
-                textTransform: "uppercase", letterSpacing: 0.4,
-              }}>{step.subsystemName} · {step.subsystemRole}</span>
+              <span
+                style={{
+                  background: roleColor.bg,
+                  color: roleColor.fg,
+                  padding: "1px 7px",
+                  borderRadius: 3,
+                  fontSize: 10,
+                  textTransform: "uppercase",
+                  letterSpacing: 0.4,
+                }}
+              >
+                {step.subsystemName} · {step.subsystemRole}
+              </span>
             )}
             {inferred && (
-              <span style={{ background: "#553c0c", color: "#f0b429", padding: "1px 6px", borderRadius: 3, fontSize: 10 }}>
+              <span
+                style={{
+                  background: "#553c0c",
+                  color: "#f0b429",
+                  padding: "1px 6px",
+                  borderRadius: 3,
+                  fontSize: 10,
+                }}
+              >
                 inferred
               </span>
             )}
             {step.pinned && (
-              <span style={{ background: "#1f3a52", color: "#58a6ff", padding: "1px 6px", borderRadius: 3, fontSize: 10 }}>
+              <span
+                style={{
+                  background: "#1f3a52",
+                  color: "#58a6ff",
+                  padding: "1px 6px",
+                  borderRadius: 3,
+                  fontSize: 10,
+                }}
+              >
                 pinned
               </span>
             )}
             {cacheStatus?.stale && (
-              <span title="cached narration is older than current source"
-                style={{ background: "#5c1f1f", color: "#ff7b72", padding: "1px 6px", borderRadius: 3, fontSize: 10 }}>
+              <span
+                title="cached narration is older than current source"
+                style={{
+                  background: "#5c1f1f",
+                  color: "#ff7b72",
+                  padding: "1px 6px",
+                  borderRadius: 3,
+                  fontSize: 10,
+                }}
+              >
                 stale
               </span>
             )}
@@ -230,12 +268,16 @@ export function WalkthroughPlayer({
             <div style={{ color: "#8b949e", fontSize: 12, marginTop: 4 }}>
               arrived via <code style={{ color: "#d2a8ff" }}>{step.edge.kind}</code>
               {step.fromSymbolName && (
-                <> from <code style={{ color: "#79c0ff" }}>{step.fromSymbolName}</code></>
+                <>
+                  {" "}
+                  from <code style={{ color: "#79c0ff" }}>{step.fromSymbolName}</code>
+                </>
               )}
             </div>
           )}
           <div style={{ color: "#6e7681", fontSize: 11, marginTop: 4 }}>
-            <code>{step.span.filePath}</code>:{step.span.startLine}-{step.span.endLine} · depth {step.depth} · {step.level}
+            <code>{step.span.filePath}</code>:{step.span.startLine}-{step.span.endLine} · depth{" "}
+            {step.depth} · {step.level}
           </div>
         </div>
 
@@ -248,20 +290,39 @@ export function WalkthroughPlayer({
             />
           )}
           {callSite && step.edge && (
-            <div style={{
-              margin: "8px 8px 0", padding: "6px 10px",
-              background: "#0d1117", border: "1px solid #21262d",
-              borderLeft: "3px solid #d2a8ff", borderRadius: 4,
-              fontSize: 11,
-            }}>
+            <div
+              style={{
+                margin: "8px 8px 0",
+                padding: "6px 10px",
+                background: "#0d1117",
+                border: "1px solid #21262d",
+                borderLeft: "3px solid #d2a8ff",
+                borderRadius: 4,
+                fontSize: 11,
+              }}
+            >
               <div style={{ color: "#8b949e", marginBottom: 2 }}>
-                call site in <code style={{ color: "#79c0ff" }}>{shortPath(callSite.filePath)}</code>:{callSite.startLine}
-                {step.fromSymbolName && <> · inside <code style={{ color: "#79c0ff" }}>{step.fromSymbolName}</code></>}
+                call site in{" "}
+                <code style={{ color: "#79c0ff" }}>{shortPath(callSite.filePath)}</code>:
+                {callSite.startLine}
+                {step.fromSymbolName && (
+                  <>
+                    {" "}
+                    · inside <code style={{ color: "#79c0ff" }}>{step.fromSymbolName}</code>
+                  </>
+                )}
               </div>
-              <pre style={{
-                margin: 0, fontSize: 12, color: "#c9d1d9",
-                whiteSpace: "pre-wrap", lineHeight: 1.4,
-              }}>{callSite.text.replace(/\n+$/, "")}</pre>
+              <pre
+                style={{
+                  margin: 0,
+                  fontSize: 12,
+                  color: "#c9d1d9",
+                  whiteSpace: "pre-wrap",
+                  lineHeight: 1.4,
+                }}
+              >
+                {callSite.text.replace(/\n+$/, "")}
+              </pre>
             </div>
           )}
           <div style={{ padding: "8px 8px 0" }}>
@@ -275,120 +336,126 @@ export function WalkthroughPlayer({
           />
         </div>
 
-      <div style={{ padding: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-          <button onClick={() => void runNarration(false)} disabled={streaming} style={btn}>
-            {streaming
-              ? "narrating…"
-              : cacheStatus?.cached && !cacheStatus.stale
-                ? "show cached"
-                : "narrate"}
-          </button>
-          {cacheStatus?.stale && (
-            <button onClick={() => void runNarration(true)} disabled={streaming} style={btn}>
-              refresh
+        <div style={{ padding: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+            <button onClick={() => void runNarration(false)} disabled={streaming} style={btn}>
+              {streaming
+                ? "narrating…"
+                : cacheStatus?.cached && !cacheStatus.stale
+                  ? "show cached"
+                  : "narrate"}
             </button>
-          )}
-          {narr.done && (
-            <span
-              title={
-                narr.status === "verified"
-                  ? "every citation in this narration was verified against the source file byte-for-byte"
-                  : "citation post-check rejected this narration"
-              }
+            {cacheStatus?.stale && (
+              <button onClick={() => void runNarration(true)} disabled={streaming} style={btn}>
+                refresh
+              </button>
+            )}
+            {narr.done && (
+              <span
+                title={
+                  narr.status === "verified"
+                    ? "every citation in this narration was verified against the source file byte-for-byte"
+                    : "citation post-check rejected this narration"
+                }
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  padding: "2px 6px",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  borderRadius: 3,
+                  background: narr.status === "verified" ? "#0a3a1c" : "#3a2a0a",
+                  color: narr.status === "verified" ? "#3fb950" : "#f0b429",
+                  border: `1px solid ${narr.status === "verified" ? "#1f6f37" : "#7a5210"}`,
+                }}
+              >
+                {narr.status === "verified" ? "✓ verified" : "△ degraded"}
+                <span style={{ fontWeight: 400, color: "#8b949e" }}>
+                  · {narr.citations.length} cite{narr.citations.length === 1 ? "" : "s"} ·{" "}
+                  {narr.modelId || "?"} · v{narr.promptVersion || "?"} · {narr.attempts}×
+                </span>
+              </span>
+            )}
+          </div>
+          {narr.error && <div style={{ color: "#f85149" }}>{narr.error}</div>}
+          {narr.status === "degraded" && (narr.degradedReason || narr.failures?.length) && (
+            <div
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                padding: "2px 6px",
+                marginTop: 4,
+                padding: "6px 8px",
+                background: "#3a1f1f",
+                borderLeft: "3px solid #f85149",
                 fontSize: 11,
-                fontWeight: 600,
-                borderRadius: 3,
-                background: narr.status === "verified" ? "#0a3a1c" : "#3a2a0a",
-                color: narr.status === "verified" ? "#3fb950" : "#f0b429",
-                border: `1px solid ${narr.status === "verified" ? "#1f6f37" : "#7a5210"}`,
+                color: "#ffa198",
               }}
             >
-              {narr.status === "verified" ? "✓ verified" : "△ degraded"}
-              <span style={{ fontWeight: 400, color: "#8b949e" }}>
-                · {narr.citations.length} cite{narr.citations.length === 1 ? "" : "s"} · {narr.modelId || "?"} · v{narr.promptVersion || "?"} · {narr.attempts}×
-              </span>
-            </span>
+              <strong>citation post-check rejected this narration</strong>
+              {narr.degradedReason && (
+                <div style={{ marginTop: 2 }}>
+                  primary reason: <code>{narr.degradedReason}</code>
+                </div>
+              )}
+              {narr.failures && narr.failures.length > 0 && (
+                <ul style={{ margin: "4px 0 0 0", paddingLeft: 16 }}>
+                  {narr.failures.slice(0, 4).map((f, i) => (
+                    <li key={i}>
+                      <code>{f.reason}</code> at {f.path}:{f.startLine}-{f.endLine}
+                    </li>
+                  ))}
+                  {narr.failures.length > 4 && <li>+{narr.failures.length - 4} more</li>}
+                </ul>
+              )}
+              <div style={{ marginTop: 4, color: "#8b949e" }}>
+                Click <em>refresh</em> after edits, or open <em>chat</em> to ask scoped questions.
+              </div>
+            </div>
+          )}
+          {narr.text && (
+            <div style={{ whiteSpace: "pre-wrap", fontSize: 13, lineHeight: "18px" }}>
+              {narr.text}
+            </div>
+          )}
+          {narr.citations.length > 0 && (
+            <ul style={{ marginTop: 6, fontSize: 11, color: "#8b949e", paddingLeft: 18 }}>
+              {narr.citations.map((c, i) => (
+                <li key={i}>
+                  {c.path}:{c.startLine}-{c.endLine}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-        {narr.error && <div style={{ color: "#f85149" }}>{narr.error}</div>}
-        {narr.status === "degraded" && (narr.degradedReason || narr.failures?.length) && (
-          <div
-            style={{
-              marginTop: 4,
-              padding: "6px 8px",
-              background: "#3a1f1f",
-              borderLeft: "3px solid #f85149",
-              fontSize: 11,
-              color: "#ffa198",
-            }}
-          >
-            <strong>citation post-check rejected this narration</strong>
-            {narr.degradedReason && (
-              <div style={{ marginTop: 2 }}>
-                primary reason: <code>{narr.degradedReason}</code>
-              </div>
-            )}
-            {narr.failures && narr.failures.length > 0 && (
-              <ul style={{ margin: "4px 0 0 0", paddingLeft: 16 }}>
-                {narr.failures.slice(0, 4).map((f, i) => (
-                  <li key={i}>
-                    <code>{f.reason}</code> at {f.path}:{f.startLine}-{f.endLine}
-                  </li>
-                ))}
-                {narr.failures.length > 4 && <li>+{narr.failures.length - 4} more</li>}
-              </ul>
-            )}
-            <div style={{ marginTop: 4, color: "#8b949e" }}>
-              Click <em>refresh</em> after edits, or open <em>chat</em> to ask scoped questions.
-            </div>
-          </div>
-        )}
-        {narr.text && (
-          <div style={{ whiteSpace: "pre-wrap", fontSize: 13, lineHeight: "18px" }}>
-            {narr.text}
-          </div>
-        )}
-        {narr.citations.length > 0 && (
-          <ul style={{ marginTop: 6, fontSize: 11, color: "#8b949e", paddingLeft: 18 }}>
-            {narr.citations.map((c, i) => (
-              <li key={i}>
-                {c.path}:{c.startLine}-{c.endLine}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
 
-      <div style={{
-        padding: 8, borderTop: "1px solid #21262d",
-        display: "flex", gap: 8, alignItems: "center",
-      }}>
-        <button
-          onClick={() => setIdx((i) => Math.max(0, i - 1))}
-          disabled={idx === 0}
-          style={{ ...btn, minWidth: 0, flex: "0 1 auto" }}
-          title={prev ? `back to ${prev.symbolName ?? "step " + idx}` : "no previous step"}
+        <div
+          style={{
+            padding: 8,
+            borderTop: "1px solid #21262d",
+            display: "flex",
+            gap: 8,
+            alignItems: "center",
+          }}
         >
-          ◀ {prev?.symbolName ?? "prev"}
-        </button>
-        <span style={{ flex: 1, color: "#6e7681", fontSize: 11, textAlign: "center" }}>
-          {next?.edge?.kind ? `next via ${next.edge.kind}` : `step ${idx + 1} / ${steps.length}`}
-        </span>
-        <button
-          onClick={() => setIdx((i) => Math.min(steps.length - 1, i + 1))}
-          disabled={idx >= steps.length - 1}
-          style={{ ...btn, minWidth: 0, flex: "0 1 auto" }}
-          title={next ? `forward to ${next.symbolName ?? "step " + (idx + 2)}` : "no next step"}
-        >
-          {next?.symbolName ?? "next"} ▶
-        </button>
-      </div>
+          <button
+            onClick={() => setIdx((i) => Math.max(0, i - 1))}
+            disabled={idx === 0}
+            style={{ ...btn, minWidth: 0, flex: "0 1 auto" }}
+            title={prev ? `back to ${prev.symbolName ?? "step " + idx}` : "no previous step"}
+          >
+            ◀ {prev?.symbolName ?? "prev"}
+          </button>
+          <span style={{ flex: 1, color: "#6e7681", fontSize: 11, textAlign: "center" }}>
+            {next?.edge?.kind ? `next via ${next.edge.kind}` : `step ${idx + 1} / ${steps.length}`}
+          </span>
+          <button
+            onClick={() => setIdx((i) => Math.min(steps.length - 1, i + 1))}
+            disabled={idx >= steps.length - 1}
+            style={{ ...btn, minWidth: 0, flex: "0 1 auto" }}
+            title={next ? `forward to ${next.symbolName ?? "step " + (idx + 2)}` : "no next step"}
+          >
+            {next?.symbolName ?? "next"} ▶
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -465,41 +532,56 @@ function StepSpine({
         onClick={onToggle}
         title={`expand path (${steps.length} steps)`}
         style={{
-          width: 16, flex: "0 0 16px",
+          width: 16,
+          flex: "0 0 16px",
           borderRight: "1px solid #21262d",
           background: "#0d1117",
           cursor: "pointer",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          color: "#6e7681", fontSize: 11,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#6e7681",
+          fontSize: 11,
         }}
-      >▸</div>
+      >
+        ▸
+      </div>
     );
   }
   return (
-    <div style={{
-      width: 150, flex: "0 0 150px",
-      borderRight: "1px solid #21262d",
-      overflow: "auto",
-      background: "#0d1117",
-      fontSize: 11,
-    }}>
-      <div style={{
-        padding: "8px 8px 4px",
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        color: "#8b949e",
-        textTransform: "uppercase", letterSpacing: 0.4, fontSize: 10,
-      }}>
+    <div
+      style={{
+        width: 150,
+        flex: "0 0 150px",
+        borderRight: "1px solid #21262d",
+        overflow: "auto",
+        background: "#0d1117",
+        fontSize: 11,
+      }}
+    >
+      <div
+        style={{
+          padding: "8px 8px 4px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          color: "#8b949e",
+          textTransform: "uppercase",
+          letterSpacing: 0.4,
+          fontSize: 10,
+        }}
+      >
         <span>Path ({steps.length})</span>
-        <span
-          onClick={onToggle}
-          title="collapse"
-          style={{ cursor: "pointer", color: "#6e7681" }}
-        >◂</span>
+        <span onClick={onToggle} title="collapse" style={{ cursor: "pointer", color: "#6e7681" }}>
+          ◂
+        </span>
       </div>
       <ol style={{ margin: 0, padding: "0 0 8px", listStyle: "none" }}>
         {steps.map((s, i) => {
           const role = s.subsystemRole;
-          const color = role ? ROLE_COLORS[role] ?? { bg: "#21262d", fg: "#8b949e" } : { bg: "#21262d", fg: "#6e7681" };
+          const color = role
+            ? (ROLE_COLORS[role] ?? { bg: "#21262d", fg: "#8b949e" })
+            : { bg: "#21262d", fg: "#6e7681" };
           const active = i === idx;
           return (
             <li
@@ -510,16 +592,30 @@ function StepSpine({
                 cursor: "pointer",
                 background: active ? "#161b22" : "transparent",
                 borderLeft: `3px solid ${active ? color.fg : "transparent"}`,
-                display: "flex", gap: 6, alignItems: "center",
-                whiteSpace: "nowrap", overflow: "hidden",
+                display: "flex",
+                gap: 6,
+                alignItems: "center",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
               }}
               title={`${s.symbolName ?? "?"}${s.subsystemName ? " · " + s.subsystemName : ""}`}
             >
-              <span style={{
-                width: 8, height: 8, borderRadius: 4,
-                background: color.fg, flex: "0 0 8px",
-              }} />
-              <span style={{ color: active ? "#c9d1d9" : "#8b949e", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  background: color.fg,
+                  flex: "0 0 8px",
+                }}
+              />
+              <span
+                style={{
+                  color: active ? "#c9d1d9" : "#8b949e",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
                 {s.symbolName ?? `step ${i + 1}`}
               </span>
             </li>
@@ -544,7 +640,10 @@ function firstStepName(p: string | undefined): string | null {
   return p.split("/").pop() ?? p;
 }
 
-function findSubsystem(macro: MacroResponse | null, symbolId: number | null): MacroSubsystem | null {
+function findSubsystem(
+  macro: MacroResponse | null,
+  symbolId: number | null
+): MacroSubsystem | null {
   if (!macro || symbolId == null) return null;
   for (const s of macro.subsystems) {
     if (s.memberIds.includes(symbolId)) return s;
@@ -567,30 +666,49 @@ function IntroCard({
   const sub = findSubsystem(macro, entrySymbolId);
   if (!sub) {
     return (
-      <div style={{
-        margin: "8px 8px 0", padding: "6px 8px",
-        background: "#0d1117", border: "1px dashed #30363d", borderRadius: 4,
-        fontSize: 11, color: "#6e7681",
-      }}>
-        Starting walk{firstStepName ? ` at ${firstStepName}` : ""}. No macro subsystem context yet — run macro overview on Overview tab.
+      <div
+        style={{
+          margin: "8px 8px 0",
+          padding: "6px 8px",
+          background: "#0d1117",
+          border: "1px dashed #30363d",
+          borderRadius: 4,
+          fontSize: 11,
+          color: "#6e7681",
+        }}
+      >
+        Starting walk{firstStepName ? ` at ${firstStepName}` : ""}. No macro subsystem context yet —
+        run macro overview on Overview tab.
       </div>
     );
   }
   const color = ROLE_COLORS[sub.role] ?? { bg: "#21262d", fg: "#8b949e" };
   return (
-    <div style={{
-      margin: "8px 8px 0", padding: "8px 10px",
-      background: "#0d1117",
-      border: "1px solid #21262d",
-      borderLeft: `3px solid ${color.fg}`,
-      borderRadius: 4,
-    }}>
+    <div
+      style={{
+        margin: "8px 8px 0",
+        padding: "8px 10px",
+        background: "#0d1117",
+        border: "1px solid #21262d",
+        borderLeft: `3px solid ${color.fg}`,
+        borderRadius: 4,
+      }}
+    >
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
         <strong style={{ color: "#c9d1d9", fontSize: 13 }}>Entering {sub.name}</strong>
-        <span style={{
-          background: color.bg, color: color.fg,
-          padding: "1px 6px", borderRadius: 3, fontSize: 10, textTransform: "uppercase", letterSpacing: 0.4,
-        }}>{sub.role}</span>
+        <span
+          style={{
+            background: color.bg,
+            color: color.fg,
+            padding: "1px 6px",
+            borderRadius: 3,
+            fontSize: 10,
+            textTransform: "uppercase",
+            letterSpacing: 0.4,
+          }}
+        >
+          {sub.role}
+        </span>
         {sub.topicProfile.length > 0 && (
           <span style={{ color: "#6e7681", fontSize: 11 }}>{sub.topicProfile.join(" · ")}</span>
         )}

@@ -13,16 +13,30 @@ export interface SubsystemAsideProps {
 const MAX_VISIBLE_MEMBERS = 20;
 
 export function SubsystemAside(props: SubsystemAsideProps): React.ReactElement {
-  const { selectedName, onSelectSubsystem, onPickMember, onDrillSubsystem, focusedSymbolId } = props;
+  const { selectedName, onSelectSubsystem, onPickMember, onDrillSubsystem, focusedSymbolId } =
+    props;
   const [macro, setMacro] = useState<MacroResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    api.macro().then(setMacro).catch((e: Error) => setErr(e.message));
+    api
+      .macro()
+      .then(setMacro)
+      .catch((e: Error) => setErr(e.message));
   }, []);
 
-  if (err) return <aside className="dora-side" style={{ color: "#f85149" }}>{err}</aside>;
-  if (!macro) return <aside className="dora-side" style={{ color: "#8b949e" }}>loading…</aside>;
+  if (err)
+    return (
+      <aside className="dora-side" style={{ color: "#f85149" }}>
+        {err}
+      </aside>
+    );
+  if (!macro)
+    return (
+      <aside className="dora-side" style={{ color: "#8b949e" }}>
+        loading…
+      </aside>
+    );
 
   const ordered = [...macro.subsystems].sort((a, b) => b.memberIds.length - a.memberIds.length);
 
@@ -58,9 +72,7 @@ function SubsystemRow(props: {
 }): React.ReactElement {
   const { sub, expanded, focusedSymbolId, onClick, onPickMember, onDrill } = props;
   const c = roleColor(sub.role);
-  const members = [...sub.members]
-    .sort((a, b) => b.pr - a.pr)
-    .slice(0, MAX_VISIBLE_MEMBERS);
+  const members = [...sub.members].sort((a, b) => b.pr - a.pr).slice(0, MAX_VISIBLE_MEMBERS);
   return (
     <li style={{ marginBottom: 6 }}>
       <button
@@ -94,7 +106,9 @@ function SubsystemRow(props: {
           }}
         >
           {sub.purpose && (
-            <li style={{ color: "#8b949e", fontStyle: "italic", marginBottom: 6 }}>{sub.purpose}</li>
+            <li style={{ color: "#8b949e", fontStyle: "italic", marginBottom: 6 }}>
+              {sub.purpose}
+            </li>
           )}
           {onDrill && (
             <li style={{ marginBottom: 6 }}>
@@ -131,7 +145,9 @@ function SubsystemRow(props: {
                 }}
                 title={`${m.fqName} · ${m.filePath}`}
               >
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span
+                  style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                >
                   {m.name}
                 </span>
                 <span style={{ color: "#6e7681", fontSize: 10 }}>{m.kind}</span>

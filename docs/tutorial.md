@@ -143,10 +143,10 @@ When a span degrades repeatedly:
 
 ## Troubleshooting
 
-| Symptom                                            | Fix                                                                                   |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `EADDRINUSE` on `serve`                            | Another dora is bound to that port; `lsof -nP -iTCP:7777` to find it, then `kill <pid>`. |
-| Every narration shows `△ degraded · file-not-found`| Server isn't passing `resolvePath`; rebuild (`pnpm --filter @dora/server build`) and restart. |
-| `pyright` / `typescript-language-server` × in doctor | `npm i -g pyright typescript-language-server`.                                          |
-| First narration is slow                            | claude-cli cold-starts the OAuth session; second call is much faster.                  |
-| Embedding model download hangs                     | Pre-fetch `jina-embeddings-v2-base-code.onnx` and pass `--embed-model-path`.           |
+| Symptom                                              | Fix                                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `EADDRINUSE` on `serve`                              | Another dora is bound to that port; `lsof -nP -iTCP:7777` to find it, then `kill <pid>`.      |
+| Every narration shows `△ degraded · file-not-found`  | Server isn't passing `resolvePath`; rebuild (`pnpm --filter @dora/server build`) and restart. |
+| `pyright` / `typescript-language-server` × in doctor | `npm i -g pyright typescript-language-server`.                                                |
+| First narration is slow                              | claude-cli cold-starts the OAuth session; second call is much faster.                         |
+| Embedding model download hangs                       | Pre-fetch `jina-embeddings-v2-base-code.onnx` and pass `--embed-model-path`.                  |

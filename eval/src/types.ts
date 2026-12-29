@@ -29,7 +29,12 @@ export interface NarrationOutcome {
   readonly status: string;
   readonly degradedReason?: string;
   readonly citations: ReadonlyArray<{ path: string; startLine: number; endLine: number }>;
-  readonly failures?: ReadonlyArray<{ reason: string; path: string; startLine: number; endLine: number }>;
+  readonly failures?: ReadonlyArray<{
+    reason: string;
+    path: string;
+    startLine: number;
+    endLine: number;
+  }>;
   readonly attempts?: number;
   readonly modelId?: string;
   readonly promptVersion?: string;

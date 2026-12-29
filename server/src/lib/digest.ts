@@ -94,11 +94,7 @@ export function findSymbolBySpan(
     .get(filePath, startLine, endLine) as { id: number } | undefined;
 }
 
-export function neighborCallers(
-  db: DatabaseSync,
-  symbolId: number,
-  limit: number
-): number[] {
+export function neighborCallers(db: DatabaseSync, symbolId: number, limit: number): number[] {
   const rows = db
     .prepare(
       `SELECT DISTINCT e.from_symbol_id AS id, COALESCE(p.score, 0) AS pr
@@ -112,11 +108,7 @@ export function neighborCallers(
   return rows.map((r) => r.id);
 }
 
-export function neighborCallees(
-  db: DatabaseSync,
-  symbolId: number,
-  limit: number
-): number[] {
+export function neighborCallees(db: DatabaseSync, symbolId: number, limit: number): number[] {
   const rows = db
     .prepare(
       `SELECT DISTINCT e.to_symbol_id AS id, COALESCE(p.score, 0) AS pr
@@ -132,15 +124,80 @@ export function neighborCallees(
 
 const IDENT_RE = /\b[A-Za-z_][A-Za-z0-9_]{2,}\b/g;
 const COMMON_KEYWORDS = new Set([
-  "func", "return", "var", "const", "type", "struct", "interface", "package",
-  "import", "for", "if", "else", "switch", "case", "default", "break", "continue",
-  "range", "map", "chan", "select", "go", "defer", "fallthrough", "goto",
-  "make", "new", "len", "cap", "append", "copy", "delete", "panic", "recover",
-  "nil", "true", "false", "string", "int", "bool", "float", "byte", "rune",
-  "error", "this", "self", "def", "class", "lambda", "yield", "from", "as",
-  "with", "while", "pass", "raise", "try", "except", "finally", "function",
-  "let", "void", "null", "undefined", "async", "await", "throw", "catch",
-  "public", "private", "protected", "static", "abstract", "implements",
+  "func",
+  "return",
+  "var",
+  "const",
+  "type",
+  "struct",
+  "interface",
+  "package",
+  "import",
+  "for",
+  "if",
+  "else",
+  "switch",
+  "case",
+  "default",
+  "break",
+  "continue",
+  "range",
+  "map",
+  "chan",
+  "select",
+  "go",
+  "defer",
+  "fallthrough",
+  "goto",
+  "make",
+  "new",
+  "len",
+  "cap",
+  "append",
+  "copy",
+  "delete",
+  "panic",
+  "recover",
+  "nil",
+  "true",
+  "false",
+  "string",
+  "int",
+  "bool",
+  "float",
+  "byte",
+  "rune",
+  "error",
+  "this",
+  "self",
+  "def",
+  "class",
+  "lambda",
+  "yield",
+  "from",
+  "as",
+  "with",
+  "while",
+  "pass",
+  "raise",
+  "try",
+  "except",
+  "finally",
+  "function",
+  "let",
+  "void",
+  "null",
+  "undefined",
+  "async",
+  "await",
+  "throw",
+  "catch",
+  "public",
+  "private",
+  "protected",
+  "static",
+  "abstract",
+  "implements",
 ]);
 
 export function extractIdentifiersFromSpan(text: string): string[] {

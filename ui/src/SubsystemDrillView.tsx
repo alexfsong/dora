@@ -49,7 +49,10 @@ function Inner({
   useEffect(() => {
     setData(null);
     setErr(null);
-    api.subsystemDrill(subsystemName).then(setData).catch((e: Error) => setErr(e.message));
+    api
+      .subsystemDrill(subsystemName)
+      .then(setData)
+      .catch((e: Error) => setErr(e.message));
   }, [subsystemName]);
 
   const { nodes, edges } = useMemo(() => {
@@ -86,7 +89,8 @@ function Inner({
     }));
 
     // Connect ghosts to one representative member each (highest-PR) for layout coherence.
-    const topMember = data.members.length > 0 ? data.members.reduce((a, b) => (a.pr > b.pr ? a : b)) : null;
+    const topMember =
+      data.members.length > 0 ? data.members.reduce((a, b) => (a.pr > b.pr ? a : b)) : null;
     const ghostEdges: Edge[] = topMember
       ? data.ghosts.map((g) => ({
           id: `ghost-edge:${g.subsystem}:${g.direction}`,
@@ -145,7 +149,9 @@ function Inner({
 
   useEffect(() => {
     if (selectedSymbolId == null) return;
-    const t = nodes.find((n) => n.data.kind === "member" && Number.parseInt(n.id, 10) === selectedSymbolId);
+    const t = nodes.find(
+      (n) => n.data.kind === "member" && Number.parseInt(n.id, 10) === selectedSymbolId
+    );
     if (!t) return;
     const w = (t.width ?? 200) / 2;
     const h = (t.height ?? 60) / 2;

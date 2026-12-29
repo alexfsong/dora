@@ -29,7 +29,10 @@ export function useNodeMeta(nodes: GraphNode[]): {
 } {
   const [macro, setMacro] = useState<MacroResponse | null>(null);
   useEffect(() => {
-    api.macro().then(setMacro).catch(() => undefined);
+    api
+      .macro()
+      .then(setMacro)
+      .catch(() => undefined);
   }, []);
 
   return useMemo(() => {
@@ -76,7 +79,8 @@ export function applyFilters(
   if (any) return nodes;
   return nodes.filter((n) => {
     const m = metaById.get(n.symbolId);
-    if (filters.subsystems.length && !(m?.subsystem && filters.subsystems.includes(m.subsystem))) return false;
+    if (filters.subsystems.length && !(m?.subsystem && filters.subsystems.includes(m.subsystem)))
+      return false;
     if (filters.roles.length && !(m?.role && filters.roles.includes(m.role))) return false;
     if (filters.dirs.length) {
       const dir = n.span?.filePath.split("/").filter(Boolean)[0] ?? null;
@@ -96,7 +100,8 @@ export function FilterChips({ nodes, value, onChange }: FilterChipsProps): React
     onChange({ ...value, [key]: next });
   };
 
-  const total = value.subsystems.length + value.roles.length + value.dirs.length + value.kinds.length;
+  const total =
+    value.subsystems.length + value.roles.length + value.dirs.length + value.kinds.length;
 
   return (
     <div
@@ -110,8 +115,19 @@ export function FilterChips({ nodes, value, onChange }: FilterChipsProps): React
         alignItems: "center",
       }}
     >
-      <Group label="role" items={roles} value={value.roles} onToggle={(i) => toggle("roles", i)} color={(r) => roleColor(r).fg} />
-      <Group label="sub" items={subsystems} value={value.subsystems} onToggle={(i) => toggle("subsystems", i)} />
+      <Group
+        label="role"
+        items={roles}
+        value={value.roles}
+        onToggle={(i) => toggle("roles", i)}
+        color={(r) => roleColor(r).fg}
+      />
+      <Group
+        label="sub"
+        items={subsystems}
+        value={value.subsystems}
+        onToggle={(i) => toggle("subsystems", i)}
+      />
       <Group label="dir" items={dirs} value={value.dirs} onToggle={(i) => toggle("dirs", i)} />
       <Group label="kind" items={kinds} value={value.kinds} onToggle={(i) => toggle("kinds", i)} />
       {total > 0 && (

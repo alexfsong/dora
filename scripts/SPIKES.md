@@ -14,12 +14,12 @@ Today dora ships PageRank + Louvain communities + entry points, but a flat list 
 
 ## What we tried (four families)
 
-| Spike | Family | Strength | Weakness |
-|---|---|---|---|
-| `spike-folder.mjs` | Pure deterministic — folder structure as architecture | Cheapest, transparent, near-perfect when folders ARE the architecture (chi 5.4% cross-cut) | Scales with directory depth — bimodal: great on flat repos, mediocre on deep monorepos (dora 39% cross-cut) |
-| `spike-acdc.mjs` | Pattern-based (Tzerpos & Holt 2000) — detect Support Library / Dominator / Source File subgraphs | Captures real architectural roles | Names subsystems after impl symbols (`dominator:Mount`); scales linearly (cli/cli → 504 subs) |
-| `spike-topics.mjs` | Lexical — TF-IDF over identifier tokens | Surfaces concern vocabulary (chi: `mux`/`tree`/`compress`, gh: `pr`/`repo`/`run`) | 60-80% cross-cut — lexical fights call graph; useful as enrichment, not partition |
-| `spike-llm.mjs` | LLM partition with verification | Recognizable names, sub-linear in repo size (7-8 subs regardless) | Top-K by PR misses CLI command surface; only labels 1-30% of symbols |
+| Spike              | Family                                                                                           | Strength                                                                                   | Weakness                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `spike-folder.mjs` | Pure deterministic — folder structure as architecture                                            | Cheapest, transparent, near-perfect when folders ARE the architecture (chi 5.4% cross-cut) | Scales with directory depth — bimodal: great on flat repos, mediocre on deep monorepos (dora 39% cross-cut) |
+| `spike-acdc.mjs`   | Pattern-based (Tzerpos & Holt 2000) — detect Support Library / Dominator / Source File subgraphs | Captures real architectural roles                                                          | Names subsystems after impl symbols (`dominator:Mount`); scales linearly (cli/cli → 504 subs)               |
+| `spike-topics.mjs` | Lexical — TF-IDF over identifier tokens                                                          | Surfaces concern vocabulary (chi: `mux`/`tree`/`compress`, gh: `pr`/`repo`/`run`)          | 60-80% cross-cut — lexical fights call graph; useful as enrichment, not partition                           |
+| `spike-llm.mjs`    | LLM partition with verification                                                                  | Recognizable names, sub-linear in repo size (7-8 subs regardless)                          | Top-K by PR misses CLI command surface; only labels 1-30% of symbols                                        |
 
 Each spike has the same output shape (subsystems → coverage → cross-coupling → meta) so they diff side-by-side. Outputs land under `<repo>/.dora/spike-*.md`.
 
@@ -29,7 +29,7 @@ Combines what each baseline did well:
 
 1. **Diverse sample (cap 300)** — top-80 PR global + top-2/file + top-3/dir + top-50 entry points. Forces both plumbing AND command-surface symbols into LLM input. Closes pure-LLM's CLI blind spot.
 2. **Role-typed LLM prompt** — each subsystem must declare `plumbing | command-surface | adapter | feature | data`. Target 10-16 subsystems, ≥70% coverage. Claude-cli JSON response.
-3. **Multi-format resolver** — handles four LLM output formats seen in practice: bare name, `file::name`, `file:name`, ``` `name` (kind) @ path ```. Strips backticks/quotes/parens. **0 hallucinations across three repos** with this resolver.
+3. **Multi-format resolver** — handles four LLM output formats seen in practice: bare name, `file::name`, `file:name`, `` `name` (kind) @ path ``. Strips backticks/quotes/parens. **0 hallucinations across three repos** with this resolver.
 4. **Placement passes** for symbols the LLM didn't claim, in order:
    - Dir-dominator (deep-tree repos: a sub with ≥2 members in dir, ≥50% share)
    - File-dominator (flat-root repos: any sub with ≥1 member in same file)
@@ -40,15 +40,16 @@ Combines what each baseline did well:
 
 ## Three-repo evidence
 
-| Repo | symbols | LLM subs | dir-fallback | LLM placement | Hallucinations |
-|---|---|---|---|---|---|
-| chi (Go lib, flat) | 213 | 14 | 0 | ~100% | 0 |
-| gin (Go lib, flat-root) | 627 | 16 | 0 | ~100% | 0 |
-| cli/cli (Go CLI, deep monorepo) | 4359 | 16 | 15 | ~83% | 0 |
+| Repo                            | symbols | LLM subs | dir-fallback | LLM placement | Hallucinations |
+| ------------------------------- | ------- | -------- | ------------ | ------------- | -------------- |
+| chi (Go lib, flat)              | 213     | 14       | 0            | ~100%         | 0              |
+| gin (Go lib, flat-root)         | 627     | 16       | 0            | ~100%         | 0              |
+| cli/cli (Go CLI, deep monorepo) | 4359    | 16       | 15           | ~83%          | 0              |
 
 **Subsystem count is sub-linear in repo size** (14 → 16 → 16 for 20× scale). That's the property a macro overview needs.
 
 **Naming quality is consistent across repos:**
+
 - chi: `middleware-chain`, `router-core`, `radix-tree`, `request-context`, `compression`, `recovery`, `request-id`, `auth`, ...
 - gin: `binding`, `render`, `engine-core`, `request-context`, `json-codec`, `form-mapping`, `validator`, ...
 - cli/cli: `pr-issue-commands`, `codespaces-adapter`, `skills-feature`, `attestation-feature`, `http-api-client`, `git-client`, `prompter`, `iostreams-and-text`, ...
