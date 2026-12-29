@@ -133,7 +133,10 @@ function GraphViewInner({
     if (!target) return;
     const w = (target.width ?? 150) / 2;
     const h = (target.height ?? 40) / 2;
-    flow.setCenter(target.position.x + w, target.position.y + h, { duration: 350, zoom: flow.getZoom() });
+    flow.setCenter(target.position.x + w, target.position.y + h, {
+      duration: 350,
+      zoom: flow.getZoom(),
+    });
   }, [selectedSymbolId, laidOutNodes, flow]);
 
   const handleClick: NodeMouseHandler = (_, n) => {

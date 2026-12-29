@@ -12,7 +12,7 @@
 // Usage: node scripts/spike-acdc.mjs /tmp/chi
 
 import { DatabaseSync } from "node:sqlite";
-import { resolve, dirname, basename } from "node:path";
+import { resolve, basename } from "node:path";
 import { existsSync } from "node:fs";
 
 const repoArg = process.argv[2] ?? "/tmp/chi";
@@ -28,24 +28,33 @@ const isExcluded = (p) => EXCLUDE.some((n) => p.includes(n));
 const t0 = Date.now();
 const db = new DatabaseSync(dbPath, { readOnly: true });
 
-const rows = db.prepare(`
+const rows = db
+  .prepare(
+    `
   SELECT s.id, s.name, s.fq_name, s.kind, f.path AS file_path,
          COALESCE(p.score, 0) AS pr
   FROM symbols s
   JOIN files f ON f.id = s.file_id
   LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
-`).all().filter((s) => !isExcluded(s.file_path));
+`
+  )
+  .all()
+  .filter((s) => !isExcluded(s.file_path));
 
 const symById = new Map(rows.map((s) => [s.id, s]));
 
-const callEdges = db.prepare(
-  `SELECT from_symbol_id AS f, to_symbol_id AS t FROM edges WHERE kind = 'call'`
-).all().filter((e) => symById.has(e.f) && symById.has(e.t));
+const callEdges = db
+  .prepare(`SELECT from_symbol_id AS f, to_symbol_id AS t FROM edges WHERE kind = 'call'`)
+  .all()
+  .filter((e) => symById.has(e.f) && symById.has(e.t));
 
 // Build adjacency.
 const outAdj = new Map();
 const inAdj = new Map();
-for (const id of symById.keys()) { outAdj.set(id, new Set()); inAdj.set(id, new Set()); }
+for (const id of symById.keys()) {
+  outAdj.set(id, new Set());
+  inAdj.set(id, new Set());
+}
 for (const e of callEdges) {
   if (e.f === e.t) continue;
   outAdj.get(e.f).add(e.t);
@@ -70,7 +79,7 @@ function claim(name, role, ids, rationale) {
 // Symbols with fan-in ≥ 4 and fan-out ≤ 1, in the same file → "utility" cluster.
 {
   const candidates = [...symById.keys()].filter(
-    (id) => fanIn(id) >= 4 && fanOut(id) <= 1 && symById.get(id).kind !== "type",
+    (id) => fanIn(id) >= 4 && fanOut(id) <= 1 && symById.get(id).kind !== "type"
   );
   // Group by file.
   const byFile = new Map();
@@ -86,7 +95,7 @@ function claim(name, role, ids, rationale) {
       `support:${base}`,
       "Support Library",
       ids,
-      `${ids.length} symbols in \`${path}\` each have ≥4 incoming calls and ≤1 outgoing call (high fan-in utility pattern).`,
+      `${ids.length} symbols in \`${path}\` each have ≥4 incoming calls and ≤1 outgoing call (high fan-in utility pattern).`
     );
   }
 }
@@ -120,7 +129,7 @@ function claim(name, role, ids, rationale) {
       `dominator:${head.name}`,
       "Subgraph Dominator",
       ids,
-      `${ids.length - 1} symbols reachable from public head \`${head.fq_name}\` via call edges, not previously claimed.`,
+      `${ids.length - 1} symbols reachable from public head \`${head.fq_name}\` via call edges, not previously claimed.`
     );
   }
 }
@@ -142,7 +151,7 @@ function claim(name, role, ids, rationale) {
       `source-file:${base}`,
       "Source File",
       ids,
-      `${ids.length} unclaimed symbols co-located in \`${path}\` (fallback grouping).`,
+      `${ids.length} unclaimed symbols co-located in \`${path}\` (fallback grouping).`
     );
   }
 }
@@ -166,7 +175,9 @@ for (const e of callEdges) {
 const out = [];
 out.push("# Spike B: ACDC patterns");
 out.push("");
-out.push("_Detect named architectural patterns from call graph: Support Library → Subgraph Dominator → Source File._");
+out.push(
+  "_Detect named architectural patterns from call graph: Support Library → Subgraph Dominator → Source File._"
+);
 out.push("");
 const roleCounts = subs.reduce((m, s) => (m.set(s.role, (m.get(s.role) ?? 0) + 1), m), new Map());
 out.push(`## Patterns detected`);
@@ -189,11 +200,15 @@ for (const g of subs) {
 
 const placed = assigned.size;
 out.push("## Coverage");
-out.push(`- placed: ${placed}/${rows.length} symbols (${((placed / rows.length) * 100).toFixed(1)}%)`);
+out.push(
+  `- placed: ${placed}/${rows.length} symbols (${((placed / rows.length) * 100).toFixed(1)}%)`
+);
 out.push(`- unplaced (orphans): ${rows.length - placed}`);
 out.push("");
 out.push("## Cross-subsystem coupling");
-out.push(`- total cross-subsystem call edges: ${crossEdges} / ${callEdges.length} (${callEdges.length ? ((crossEdges/callEdges.length)*100).toFixed(1) : 0}%)`);
+out.push(
+  `- total cross-subsystem call edges: ${crossEdges} / ${callEdges.length} (${callEdges.length ? ((crossEdges / callEdges.length) * 100).toFixed(1) : 0}%)`
+);
 const topBridges = [...bridgeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
 out.push("- top bridges:");
 for (const [k, n] of topBridges) out.push(`  - \`${k}\`: ${n} edges`);

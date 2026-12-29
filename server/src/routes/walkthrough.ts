@@ -27,7 +27,9 @@ function enrichSteps(ctx: ServerContext, steps: ReadonlyArray<WalkthroughStep>):
   const idList = [...ids];
   const placeholders = idList.map(() => "?").join(",");
   const rows = ctx.db
-    .prepare(`SELECT id, name, kind, doc_comment AS docComment FROM symbols WHERE id IN (${placeholders})`)
+    .prepare(
+      `SELECT id, name, kind, doc_comment AS docComment FROM symbols WHERE id IN (${placeholders})`
+    )
     .all(...idList) as { id: number; name: string; kind: string; docComment: string | null }[];
   const byId = new Map<number, { name: string; kind: string; docComment: string | null }>();
   for (const r of rows) byId.set(r.id, { name: r.name, kind: r.kind, docComment: r.docComment });
@@ -118,7 +120,10 @@ export function registerWalkthroughRoutes(app: FastifyInstance, ctx: ServerConte
       return;
     }
     return {
-      walkthrough: { ...result.child.walkthrough, steps: enrichSteps(ctx, result.child.walkthrough.steps) },
+      walkthrough: {
+        ...result.child.walkthrough,
+        steps: enrichSteps(ctx, result.child.walkthrough.steps),
+      },
       unreachablePins: result.child.unreachablePins,
     };
   });

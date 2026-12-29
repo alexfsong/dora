@@ -30,6 +30,9 @@ jobs:
 
       - run: pnpm lint
 
+      # Packages import each other's dist/ output, so build before type checking and testing.
+      - run: pnpm build
+
       - run: pnpm typecheck
 
       - run: pnpm test

@@ -137,8 +137,7 @@ export const api = {
   search: (q: string, limit = 25) =>
     json<SearchResponse>(`/search?q=${encodeURIComponent(q)}&limit=${limit}`),
   symbolCard: (symbolId: number) => json<SymbolCard>(`/symbol/${symbolId}/card`),
-  macro: (refresh = false) =>
-    json<MacroResponse>(`/macro${refresh ? "?refresh=1" : ""}`),
+  macro: (refresh = false) => json<MacroResponse>(`/macro${refresh ? "?refresh=1" : ""}`),
   repoIdentity: (refresh = false) =>
     json<RepoIdentity>(`/repo-identity${refresh ? "?refresh=1" : ""}`),
   subsystemGraph: () => json<SubsystemGraphResponse>("/graph/subsystems"),

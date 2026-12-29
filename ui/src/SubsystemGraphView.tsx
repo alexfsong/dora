@@ -77,7 +77,10 @@ function SubsystemGraphInner({
   const flow = useReactFlow();
 
   useEffect(() => {
-    api.subsystemGraph().then(setData).catch((e: Error) => setErr(e.message));
+    api
+      .subsystemGraph()
+      .then(setData)
+      .catch((e: Error) => setErr(e.message));
   }, []);
 
   const subByName = useMemo(() => {

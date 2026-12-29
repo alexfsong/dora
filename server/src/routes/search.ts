@@ -25,7 +25,6 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: ServerContext): 
 
     const qLower = q.toLowerCase();
     const like = `%${q}%`;
-    const prefix = `${q}%`;
 
     // Pull a candidate set via LIKE filters. Tight upper bound because we re-rank in JS.
     const rows = ctx.db
@@ -39,7 +38,7 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: ServerContext): 
           WHERE s.name LIKE ? COLLATE NOCASE
              OR s.fq_name LIKE ? COLLATE NOCASE
              OR f.path LIKE ? COLLATE NOCASE
-          LIMIT 400`,
+          LIMIT 400`
       )
       .all(like, like, like) as unknown as SearchRow[];
 
