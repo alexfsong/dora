@@ -8,3 +8,8 @@ dist/
 *.log
 coverage/
 .vite/
+
+# agent kit (agent-ops)
+.claude/state/
+.claude/settings.local.json
+__pycache__/

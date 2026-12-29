@@ -5,3 +5,11 @@ test-fixtures/**
 openspec/**
 pnpm-lock.yaml
 .claude/**
+
+# agent-ops kit: synced from agent-ops, or notes that agents write
+.github/ISSUE_TEMPLATE/agent-task.yml
+.github/pull_request_template.md
+.github/workflows/agent-*.yml
+CLAUDE.md
+docs/agents/**
+scripts/agent/**
