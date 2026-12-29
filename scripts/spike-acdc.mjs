@@ -12,7 +12,7 @@
 // Usage: node scripts/spike-acdc.mjs /tmp/chi
 
 import { DatabaseSync } from "node:sqlite";
-import { resolve, dirname, basename } from "node:path";
+import { resolve, basename } from "node:path";
 import { existsSync } from "node:fs";
 
 const repoArg = process.argv[2] ?? "/tmp/chi";

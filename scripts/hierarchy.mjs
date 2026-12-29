@@ -592,7 +592,7 @@ for (const [l1cid, l1members] of L1sorted) {
 const finePartition = L3level.partition;
 const clusterCalls = new Map(); // "a|b" -> count, a<=b
 const clusterSymCount = new Map();
-for (const [sid, c] of finePartition) {
+for (const [, c] of finePartition) {
   clusterSymCount.set(c, (clusterSymCount.get(c) ?? 0) + 1);
 }
 const callRows = db

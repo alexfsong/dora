@@ -10,7 +10,7 @@
 //   node scripts/spike-llm.mjs /tmp/chi --resp=path # uses a captured response
 
 import { DatabaseSync } from "node:sqlite";
-import { resolve, basename } from "node:path";
+import { resolve } from "node:path";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 

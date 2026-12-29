@@ -53,7 +53,6 @@ const allSymbolsRaw = db
   .all();
 
 const allSymbols = allSymbolsRaw.filter((s) => !isExcluded(s.file_path));
-const excludedCount = allSymbolsRaw.length - allSymbols.length;
 
 const symById = new Map(allSymbols.map((s) => [s.id, s]));
 
@@ -74,7 +73,6 @@ const entryPoints = db.prepare(`SELECT symbol_id, kind FROM entry_points`).all()
 
 // ---------- 1. at-a-glance ----------
 
-const meta = Object.fromEntries(db.prepare(`SELECT key, value FROM meta`).all().map((r) => [r.key, r.value]));
 const fileStats = db
   .prepare(`SELECT language, COUNT(*) AS n, SUM(byte_size) AS bytes FROM files GROUP BY language ORDER BY n DESC`)
   .all();

@@ -192,7 +192,7 @@ function resolveMember(raw) {
 
   // Form A: backticked identifier — `NAME` (kind) @ path/to/file
   const btMatch = raw.match(/`([^`]+)`/);
-  const atMatch = raw.match(/@\s*([\w\/.\-]+)/);
+  const atMatch = raw.match(/@\s*([\w/.-]+)/);
   if (btMatch) {
     bareName = btMatch[1].trim();
     if (atMatch) fileHint = atMatch[1].trim();
@@ -316,12 +316,12 @@ for (const r of rows) {
   const dir = dirname(r.file_path);
   const dirDom = dirDominator.get(dir);
   const fileDom = fileDominator.get(r.file_path);
-  let target = null, via = null;
-  if (dirDom) { target = dirDom; via = "dir"; n_dirPlaced++; }
-  else if (fileDom) { target = fileDom; via = "file"; n_filePlaced++; }
+  let target = null;
+  if (dirDom) { target = dirDom; n_dirPlaced++; }
+  else if (fileDom) { target = fileDom; n_filePlaced++; }
   else {
     const match = basenameMatch(r.file_path);
-    if (match) { target = match.sub; via = "basename"; n_basenamePlaced++;
+    if (match) { target = match.sub; n_basenamePlaced++;
       basenameFolds.push({ file: r.file_path, into: match.sub, overlap: match.overlap });
     }
   }

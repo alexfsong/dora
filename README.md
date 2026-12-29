@@ -4,7 +4,7 @@
 
 Dora indexes a repo into a deterministic graph (tree-sitter + LSP + PageRank + Louvain), then narrates symbols and call-paths with an LLM that is _constrained_ to cite real source spans. Every explanation is rejected at post-check if its quotes don't match the file byte-for-byte (with a small whitespace + line-window tolerance). No quote, no explanation.
 
-Status: **v0.7 preview**. Python / TypeScript / JavaScript / Go. Local-first — index, embeddings, and provider calls all happen on your machine (claude-cli or Ollama).
+Status: **v1.0.1**. Python / TypeScript / JavaScript / Go. Local-first — index, embeddings, and provider calls all happen on your machine (claude-cli or Ollama).
 
 ## The wedge
 
@@ -154,7 +154,7 @@ The index and embeddings stay on disk. The **only** thing that leaves your machi
 
 ## Roadmap
 
-Shipped (v0.7):
+Shipped:
 - Deterministic graph + PageRank + Louvain subsystems (`v0.1`)
 - Citation-verified narration + retry-on-failure (`v0.1`)
 - Per-symbol doc-comment ingestion + UI surface (`v0.4`)
