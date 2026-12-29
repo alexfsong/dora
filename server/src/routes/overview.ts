@@ -62,7 +62,7 @@ export function registerOverviewRoutes(app: FastifyInstance, ctx: ServerContext)
              FROM symbols s
              JOIN files f ON f.id = s.file_id
              LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
-             LEFT JOIN communities c ON c.symbol_id = s.id`,
+             LEFT JOIN communities c ON c.symbol_id = s.id`
         )
         .all() as unknown as OverviewSymbol[];
 
@@ -182,6 +182,6 @@ export function registerOverviewRoutes(app: FastifyInstance, ctx: ServerContext)
         tour,
       };
       return response;
-    },
+    }
   );
 }

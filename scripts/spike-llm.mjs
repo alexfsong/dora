@@ -16,10 +16,12 @@ import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
 const flags = Object.fromEntries(
-  args.filter((a) => a.startsWith("--")).map((a) => {
-    const [k, v] = a.replace(/^--/, "").split("=");
-    return [k, v ?? "true"];
-  }),
+  args
+    .filter((a) => a.startsWith("--"))
+    .map((a) => {
+      const [k, v] = a.replace(/^--/, "").split("=");
+      return [k, v ?? "true"];
+    })
 );
 const repoArg = args.find((a) => !a.startsWith("--")) ?? "/tmp/chi";
 const dbPath = resolve(repoArg, ".dora/index.db");
@@ -35,13 +37,18 @@ const isExcluded = (p) => EXCLUDE.some((n) => p.includes(n));
 const t0 = Date.now();
 const db = new DatabaseSync(dbPath, { readOnly: true });
 
-const rows = db.prepare(`
+const rows = db
+  .prepare(
+    `
   SELECT s.id, s.name, s.fq_name, s.kind, f.path AS file_path,
          COALESCE(p.score, 0) AS pr
   FROM symbols s
   JOIN files f ON f.id = s.file_id
   LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
-`).all().filter((s) => !isExcluded(s.file_path));
+`
+  )
+  .all()
+  .filter((s) => !isExcluded(s.file_path));
 
 const fqToId = new Map(rows.map((s) => [s.fq_name, s.id]));
 const idToRow = new Map(rows.map((s) => [s.id, s]));
@@ -57,7 +64,8 @@ function resolveMember(raw) {
   if (typeof raw !== "string") return null;
   // Strip leading file/path hint. LLM may emit `file.go::Name`, `file.go:Name`,
   // `pkg/file.go::Name`, or just `Name`.
-  let bareName, fileHint = null;
+  let bareName,
+    fileHint = null;
   if (raw.includes("::")) {
     const parts = raw.split("::");
     bareName = parts[parts.length - 1].trim();
@@ -76,7 +84,9 @@ function resolveMember(raw) {
     const candidates = nameIndex.get(bareName) ?? [];
     if (candidates.length === 1) return candidates[0];
     if (fileHint) {
-      const matched = candidates.find((c) => c.file_path.endsWith(fileHint) || c.file_path.includes(fileHint));
+      const matched = candidates.find(
+        (c) => c.file_path.endsWith(fileHint) || c.file_path.includes(fileHint)
+      );
       if (matched) return matched;
     }
     return candidates[0]; // ambiguous — pick first
@@ -85,7 +95,9 @@ function resolveMember(raw) {
   if (candidates.length === 0) return null;
   if (candidates.length === 1) return candidates[0];
   if (fileHint) {
-    const matched = candidates.find((c) => c.file_path.endsWith(fileHint) || c.file_path.includes(fileHint));
+    const matched = candidates.find(
+      (c) => c.file_path.endsWith(fileHint) || c.file_path.includes(fileHint)
+    );
     if (matched) return matched;
   }
   return candidates[0];
@@ -94,9 +106,10 @@ function resolveMember(raw) {
 const top = [...rows].sort((a, b) => b.pr - a.pr).slice(0, TOP_K);
 const topIds = new Set(top.map((s) => s.id));
 
-const callEdges = db.prepare(
-  `SELECT from_symbol_id AS f, to_symbol_id AS t FROM edges WHERE kind = 'call'`
-).all().filter((e) => idToRow.has(e.f) && idToRow.has(e.t));
+const callEdges = db
+  .prepare(`SELECT from_symbol_id AS f, to_symbol_id AS t FROM edges WHERE kind = 'call'`)
+  .all()
+  .filter((e) => idToRow.has(e.f) && idToRow.has(e.t));
 
 const skeletonEdges = callEdges.filter((e) => topIds.has(e.f) && topIds.has(e.t));
 
@@ -121,11 +134,10 @@ if (flags.resp) {
   responseText = readFileSync(flags.resp, "utf8");
 } else {
   console.error(`calling claude-cli (top-k=${TOP_K}, prompt ≈ ${prompt.length} chars)...`);
-  const r = spawnSync(
-    "claude",
-    ["-p", prompt, "--output-format", "text"],
-    { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
-  );
+  const r = spawnSync("claude", ["-p", prompt, "--output-format", "text"], {
+    encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024,
+  });
   if (r.status !== 0) {
     console.error("claude failed:", r.stderr || r.error);
     process.exit(1);
@@ -151,13 +163,18 @@ const proposals = JSON.parse(responseText.slice(jsonStart, jsonEnd + 1));
 const out = [];
 out.push("# Spike E: LLM partition with verification");
 out.push("");
-out.push(`_LLM proposes subsystems over top-${TOP_K} PR symbols + ${skeletonEdges.length} skeleton edges. Each claim verified against the index._`);
+out.push(
+  `_LLM proposes subsystems over top-${TOP_K} PR symbols + ${skeletonEdges.length} skeleton edges. Each claim verified against the index._`
+);
 out.push("");
 
 // Build adjacency for verification.
 const adj = new Map();
 for (const id of idToRow.keys()) adj.set(id, new Set());
-for (const e of callEdges) { adj.get(e.f).add(e.t); adj.get(e.t).add(e.f); }
+for (const e of callEdges) {
+  adj.get(e.f).add(e.t);
+  adj.get(e.t).add(e.f);
+}
 
 const verified = [];
 let totalHallucinated = 0;
@@ -169,7 +186,10 @@ for (const p of proposals) {
   const hallucinated = [];
   for (const fq of p.members ?? []) {
     const row = resolveMember(fq);
-    if (!row) { hallucinated.push(fq); continue; }
+    if (!row) {
+      hallucinated.push(fq);
+      continue;
+    }
     memberIds.push(row.id);
   }
   totalMembers += (p.members ?? []).length;
@@ -180,7 +200,10 @@ for (const p of proposals) {
   let connected = 0;
   for (const id of memberIds) {
     for (const nb of adj.get(id)) {
-      if (memberSet.has(nb) && nb !== id) { connected++; break; }
+      if (memberSet.has(nb) && nb !== id) {
+        connected++;
+        break;
+      }
     }
   }
   const connectivityPct = memberIds.length > 0 ? (connected / memberIds.length) * 100 : 0;
@@ -197,7 +220,9 @@ for (const v of verified) {
   out.push(`### ${v.name} · ${v.memberIds.length} verified members · ${status}`);
   out.push(`**purpose:** ${v.purpose ?? "(LLM omitted)"}`);
   out.push(`**rationale (LLM):** ${v.rationale ?? "(none)"}`);
-  out.push(`**verification:** ${v.connectivityPct.toFixed(0)}% of members connected to ≥1 sibling. ${v.hallucinated.length} hallucinated fq_names: ${v.hallucinated.slice(0,3).join(", ") || "none"}.`);
+  out.push(
+    `**verification:** ${v.connectivityPct.toFixed(0)}% of members connected to ≥1 sibling. ${v.hallucinated.length} hallucinated fq_names: ${v.hallucinated.slice(0, 3).join(", ") || "none"}.`
+  );
   out.push("**verified members (by PR):**");
   for (const m of ms.slice(0, 5)) {
     out.push(`- \`${m.fq_name}\` (${m.file_path}) — pr=${m.pr.toFixed(4)}`);
@@ -207,10 +232,12 @@ for (const v of verified) {
 }
 
 // Cross-subsystem coupling.
-let crossEdges = 0, totalSubEdges = 0;
+let crossEdges = 0,
+  totalSubEdges = 0;
 const bridgeCounts = new Map();
 for (const e of callEdges) {
-  const a = assigned.get(e.f), b = assigned.get(e.t);
+  const a = assigned.get(e.f),
+    b = assigned.get(e.t);
   if (!a || !b) continue;
   totalSubEdges++;
   if (a === b) continue;
@@ -220,8 +247,12 @@ for (const e of callEdges) {
 }
 
 out.push("## Coverage");
-out.push(`- LLM placed (verified): ${assigned.size}/${TOP_K} top symbols (${((assigned.size/TOP_K)*100).toFixed(1)}%)`);
-out.push(`- Total members LLM proposed: ${totalMembers}; hallucinated (fq_name not found): ${totalHallucinated} (${totalMembers ? ((totalHallucinated/totalMembers)*100).toFixed(1) : 0}%)`);
+out.push(
+  `- LLM placed (verified): ${assigned.size}/${TOP_K} top symbols (${((assigned.size / TOP_K) * 100).toFixed(1)}%)`
+);
+out.push(
+  `- Total members LLM proposed: ${totalMembers}; hallucinated (fq_name not found): ${totalHallucinated} (${totalMembers ? ((totalHallucinated / totalMembers) * 100).toFixed(1) : 0}%)`
+);
 out.push("");
 out.push("## Cross-subsystem coupling");
 out.push(`- cross-sub call edges (among assigned): ${crossEdges} / ${totalSubEdges}`);
@@ -242,8 +273,12 @@ console.log(out.join("\n"));
 function buildPrompt({ top, skeletonEdges, filesList }) {
   const lines = [];
   lines.push("You are analyzing the architecture of a software repository.");
-  lines.push("Group the listed symbols into 5-8 cohesive SUBSYSTEMS based on the call graph and file co-location.");
-  lines.push("Each subsystem must have a recognizable architectural role (e.g. \"radix-tree router\", \"middleware chain\", \"response writer stack\").");
+  lines.push(
+    "Group the listed symbols into 5-8 cohesive SUBSYSTEMS based on the call graph and file co-location."
+  );
+  lines.push(
+    'Each subsystem must have a recognizable architectural role (e.g. "radix-tree router", "middleware chain", "response writer stack").'
+  );
   lines.push("");
   lines.push("## Files (path → symbol count)");
   for (const [p, n] of filesList.slice(0, 40)) lines.push(`- ${p} (${n})`);
@@ -263,7 +298,9 @@ function buildPrompt({ top, skeletonEdges, filesList }) {
   lines.push("");
   lines.push("## Output");
   lines.push("Return ONLY a JSON array, no prose, no markdown fences.");
-  lines.push("Each element: { \"name\": string (kebab-case), \"purpose\": string (one sentence), \"members\": [fq_name strings — must be drawn from the symbols list above; do not invent names], \"rationale\": string (cite specific symbols or edges that justify the grouping) }");
+  lines.push(
+    'Each element: { "name": string (kebab-case), "purpose": string (one sentence), "members": [fq_name strings — must be drawn from the symbols list above; do not invent names], "rationale": string (cite specific symbols or edges that justify the grouping) }'
+  );
   lines.push("Every member fq_name MUST appear verbatim in the Top symbols list above.");
   lines.push("It is OK to leave some symbols unassigned if they don't fit.");
   return lines.join("\n");

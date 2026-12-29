@@ -23,13 +23,18 @@ const isExcluded = (p) => EXCLUDE.some((n) => p.includes(n));
 const t0 = Date.now();
 const db = new DatabaseSync(dbPath, { readOnly: true });
 
-const rows = db.prepare(`
+const rows = db
+  .prepare(
+    `
   SELECT s.id, s.name, s.fq_name, s.kind, f.path AS file_path,
          COALESCE(p.score, 0) AS pr
   FROM symbols s
   JOIN files f ON f.id = s.file_id
   LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
-`).all().filter((s) => !isExcluded(s.file_path));
+`
+  )
+  .all()
+  .filter((s) => !isExcluded(s.file_path));
 
 // Group by directory. For root-level files, group by file basename (without ext).
 const groups = new Map();
@@ -60,9 +65,9 @@ const subs = [...groups.entries()]
 const symToSub = new Map();
 for (const g of subs) for (const m of g.members) symToSub.set(m.id, g.name);
 
-const callEdges = db.prepare(
-  `SELECT from_symbol_id, to_symbol_id FROM edges WHERE kind = 'call'`
-).all();
+const callEdges = db
+  .prepare(`SELECT from_symbol_id, to_symbol_id FROM edges WHERE kind = 'call'`)
+  .all();
 let crossEdges = 0;
 const bridgeCounts = new Map();
 for (const e of callEdges) {
@@ -85,7 +90,9 @@ out.push("");
 for (const g of subs) {
   out.push(`### ${g.name} · ${g.members.length} members`);
   const dominantKind = mode(g.members.map((m) => m.kind));
-  out.push(`**rationale:** all ${g.members.length} symbols share path \`${g.name}\` (dominant kind: ${dominantKind}).`);
+  out.push(
+    `**rationale:** all ${g.members.length} symbols share path \`${g.name}\` (dominant kind: ${dominantKind}).`
+  );
   out.push("**top members (by PR):**");
   for (const m of g.members.slice(0, 5)) {
     out.push(`- \`${m.fq_name}\` (${m.file_path}) — pr=${m.pr.toFixed(4)}`);
@@ -96,11 +103,15 @@ for (const g of subs) {
 
 const placed = subs.reduce((s, g) => s + g.members.length, 0);
 out.push("## Coverage");
-out.push(`- placed: ${placed}/${rows.length} symbols (${((placed / rows.length) * 100).toFixed(1)}%)`);
+out.push(
+  `- placed: ${placed}/${rows.length} symbols (${((placed / rows.length) * 100).toFixed(1)}%)`
+);
 out.push(`- orphan singletons: ${rows.length - placed}`);
 out.push("");
 out.push("## Cross-subsystem coupling");
-out.push(`- total cross-subsystem call edges: ${crossEdges} / ${callEdges.length} (${((crossEdges/callEdges.length)*100).toFixed(1)}%)`);
+out.push(
+  `- total cross-subsystem call edges: ${crossEdges} / ${callEdges.length} (${((crossEdges / callEdges.length) * 100).toFixed(1)}%)`
+);
 const topBridges = [...bridgeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
 out.push("- top bridges:");
 for (const [k, n] of topBridges) out.push(`  - \`${k}\`: ${n} edges`);

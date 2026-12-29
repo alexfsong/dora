@@ -38,12 +38,17 @@ export function SymbolCard({ symbolId, onPickSymbol }: SymbolCardProps): React.R
         <code style={{ color: "#79c0ff", fontSize: 14 }}>{card.symbol.fqName}</code>
         <span style={{ color: "#6e7681" }}>{card.symbol.kind}</span>
         {card.community.label && (
-          <span title={`subsystem #${card.community.id} (${card.community.siblingCount} symbols)`}
-            style={pill("#1f3a52", "#58a6ff")}>
+          <span
+            title={`subsystem #${card.community.id} (${card.community.siblingCount} symbols)`}
+            style={pill("#1f3a52", "#58a6ff")}
+          >
             {card.community.label}
           </span>
         )}
-        <span style={pill("#21262d", "#8b949e")} title={`PageRank ${card.importance.score.toExponential(2)}`}>
+        <span
+          style={pill("#21262d", "#8b949e")}
+          title={`PageRank ${card.importance.score.toExponential(2)}`}
+        >
           rank #{card.importance.rank ?? "?"}
         </span>
         <span style={pill("#21262d", "#8b949e")}>
@@ -126,8 +131,18 @@ export function SymbolCard({ symbolId, onPickSymbol }: SymbolCardProps): React.R
         edges · from graph
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-        <CardColumn title={`Calls (${card.calls.length})`} edges={card.calls} onPick={onPickSymbol} empty="leaf node" />
-        <CardColumn title={`Called by (${card.calledBy.length})`} edges={card.calledBy} onPick={onPickSymbol} empty="no callers" />
+        <CardColumn
+          title={`Calls (${card.calls.length})`}
+          edges={card.calls}
+          onPick={onPickSymbol}
+          empty="leaf node"
+        />
+        <CardColumn
+          title={`Called by (${card.calledBy.length})`}
+          edges={card.calledBy}
+          onPick={onPickSymbol}
+          empty="no callers"
+        />
       </div>
 
       {card.tests.length > 0 && (
@@ -176,12 +191,23 @@ function CardColumn({
   );
 }
 
-function EdgeRow({ edge, onPick }: { edge: CardEdge; onPick?: ((id: number) => void) | undefined }): React.ReactElement {
+function EdgeRow({
+  edge,
+  onPick,
+}: {
+  edge: CardEdge;
+  onPick?: ((id: number) => void) | undefined;
+}): React.ReactElement {
   return (
     <li
       onClick={onPick ? () => onPick(edge.id) : undefined}
       title={`${edge.filePath}:${edge.startLine} (call site line ${edge.siteStartLine})`}
-      style={{ cursor: onPick ? "pointer" : "default", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+      style={{
+        cursor: onPick ? "pointer" : "default",
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+      }}
     >
       <code style={{ color: "#79c0ff" }}>{edge.name}</code>
       <span style={{ color: "#6e7681", marginLeft: 4, fontSize: 11 }}>

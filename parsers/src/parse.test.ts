@@ -127,7 +127,7 @@ describe("parseSource", () => {
         "def foo():",
         '    """First line.',
         "",
-        '    Continued.',
+        "    Continued.",
         '    """',
         "    return 1",
         "",

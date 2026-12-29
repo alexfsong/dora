@@ -15,15 +15,15 @@ Most code-comprehension tools fall into one of two camps:
 
 Dora sits between the two. The graph is built deterministically from the code; narration is added as a _separate layer_ that must cite the graph. The result:
 
-| Property                                 | Most KG / RAG tools                  | Dora                                                   |
-| ---------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
-| How the graph is built                   | LLM agents scan files                | tree-sitter + LSP + PageRank, deterministic            |
-| How narration is grounded                | summary written by LLM               | LLM output rejected if quotes don't match real source  |
-| Doc-comments / docstrings                | not surfaced                         | extracted per symbol, rendered alongside LLM commentary |
-| Persistence of human edits / claims      | regenerated each run                 | (v2, planned) per-claim YAML manifest, supersedes-chain |
-| Substrate                                | JSON blob, regenerated               | SQLite + sqlite-vec, queryable, incremental             |
-| Privacy                                  | depends on host plugin / provider    | local-first, single configurable LLM call per narration |
-| Walkthrough order                        | LLM-decided                          | deterministic BFS over PageRank-ranked graph, stable IDs |
+| Property                            | Most KG / RAG tools               | Dora                                                     |
+| ----------------------------------- | --------------------------------- | -------------------------------------------------------- |
+| How the graph is built              | LLM agents scan files             | tree-sitter + LSP + PageRank, deterministic              |
+| How narration is grounded           | summary written by LLM            | LLM output rejected if quotes don't match real source    |
+| Doc-comments / docstrings           | not surfaced                      | extracted per symbol, rendered alongside LLM commentary  |
+| Persistence of human edits / claims | regenerated each run              | (v2, planned) per-claim YAML manifest, supersedes-chain  |
+| Substrate                           | JSON blob, regenerated            | SQLite + sqlite-vec, queryable, incremental              |
+| Privacy                             | depends on host plugin / provider | local-first, single configurable LLM call per narration  |
+| Walkthrough order                   | LLM-decided                       | deterministic BFS over PageRank-ranked graph, stable IDs |
 
 The unfair version: if our citation post-check rejects a narration, you get a small "could not verify" placeholder with the failure reason — not a confident-sounding paragraph that's secretly wrong.
 
@@ -118,7 +118,7 @@ There's a reproducible eval at `eval/` covering 8 chi spans across difficulty bu
 | `lsp/`           | LSP client pool (pyright, typescript-language-server, gopls)                                                              |
 | `llm/`           | `LLMProvider` interface, Claude-CLI + Ollama providers, prompts, citation post-check, narration cache, embedding registry |
 | `server/`        | Fastify on `127.0.0.1`, SSE narration, CSRF + origin guards                                                               |
-| `ui/`            | Vite + React UI: Purpose / Design / Implementation tabs, walkthrough player, source panel, chat                            |
+| `ui/`            | Vite + React UI: Purpose / Design / Implementation tabs, walkthrough player, source panel, chat                           |
 | `bench/`         | perf + accuracy + scripted hallucination harnesses; `pnpm bench:check` is the CI gate                                     |
 | `eval/`          | live-LLM citation eval against fixed fixtures with expected status / cites / mentions                                     |
 | `test-fixtures/` | tiny py/ts/go fixtures used by tests and harnesses                                                                        |
@@ -155,6 +155,7 @@ The index and embeddings stay on disk. The **only** thing that leaves your machi
 ## Roadmap
 
 Shipped:
+
 - Deterministic graph + PageRank + Louvain subsystems (`v0.1`)
 - Citation-verified narration + retry-on-failure (`v0.1`)
 - Per-symbol doc-comment ingestion + UI surface (`v0.4`)
@@ -165,6 +166,7 @@ Shipped:
 - Abstraction-level tabs: Purpose / Design / Implementation (`v0.3`)
 
 Planned (v1.x / v2):
+
 - **Manifest layer**: per-claim YAML files under `.dora/manifest/` with confidence tiers, supersedes-chain, code-SHA stamping, provenance. Hand-editable; survives re-indexes.
 - **Dora-forks**: community-shareable manifests via sibling git repos (`<owner>/<repo>-dora`), with CODEOWNERS-driven maintainer recognition.
 - **Hierarchical clustering** (L1/L2/L3 Louvain resolutions) with stable cluster IDs via content-hash.

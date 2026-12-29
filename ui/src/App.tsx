@@ -512,7 +512,10 @@ function ImplementationPane(props: ImplPaneProps): React.ReactElement {
     setFilters,
   } = props;
   const { metaById } = useNodeMeta(nodes);
-  const filtered = useMemo(() => applyFilters(nodes, filters, metaById), [nodes, filters, metaById]);
+  const filtered = useMemo(
+    () => applyFilters(nodes, filters, metaById),
+    [nodes, filters, metaById]
+  );
 
   return (
     <>

@@ -162,7 +162,10 @@ export function checkCitations(
     }
     const expected = slice(source, c.startLine, c.endLine);
     if (quotesEqual(expected, c.quote, quoteMatch)) continue;
-    if (quoteMatch === "line-trim" && quoteAppearsNearby(source, c.startLine, c.endLine, c.quote, 5)) {
+    if (
+      quoteMatch === "line-trim" &&
+      quoteAppearsNearby(source, c.startLine, c.endLine, c.quote, 5)
+    ) {
       continue;
     }
     failures.push({ citation: c, reason: "quote-mismatch" });

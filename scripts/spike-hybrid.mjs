@@ -28,10 +28,12 @@ import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
 const flags = Object.fromEntries(
-  args.filter((a) => a.startsWith("--")).map((a) => {
-    const [k, v] = a.replace(/^--/, "").split("=");
-    return [k, v ?? "true"];
-  }),
+  args
+    .filter((a) => a.startsWith("--"))
+    .map((a) => {
+      const [k, v] = a.replace(/^--/, "").split("=");
+      return [k, v ?? "true"];
+    })
 );
 const repoArg = args.find((a) => !a.startsWith("--")) ?? "/tmp/chi";
 const dbPath = resolve(repoArg, ".dora/index.db");
@@ -49,10 +51,49 @@ const EXCLUDE = (process.env.SPIKE_EXCLUDE ?? "_examples/,_test.go").split(",").
 const isExcluded = (p) => EXCLUDE.some((n) => p.includes(n));
 
 const STOPWORDS = new Set([
-  "get","set","new","make","do","is","has","with","from","to","of","by",
-  "go","js","ts","py","mjs","tsx","jsx","test","tests","main","src","lib",
-  "the","and","or","for","if","fn","func","method","type","var","const",
-  "internal","pkg","cmd","util","utils","helper","helpers","common",
+  "get",
+  "set",
+  "new",
+  "make",
+  "do",
+  "is",
+  "has",
+  "with",
+  "from",
+  "to",
+  "of",
+  "by",
+  "go",
+  "js",
+  "ts",
+  "py",
+  "mjs",
+  "tsx",
+  "jsx",
+  "test",
+  "tests",
+  "main",
+  "src",
+  "lib",
+  "the",
+  "and",
+  "or",
+  "for",
+  "if",
+  "fn",
+  "func",
+  "method",
+  "type",
+  "var",
+  "const",
+  "internal",
+  "pkg",
+  "cmd",
+  "util",
+  "utils",
+  "helper",
+  "helpers",
+  "common",
 ]);
 function tokenize(s) {
   return s
@@ -66,13 +107,18 @@ function tokenize(s) {
 const t0 = Date.now();
 const db = new DatabaseSync(dbPath, { readOnly: true });
 
-const rows = db.prepare(`
+const rows = db
+  .prepare(
+    `
   SELECT s.id, s.name, s.fq_name, s.kind, f.path AS file_path,
          COALESCE(p.score, 0) AS pr
   FROM symbols s
   JOIN files f ON f.id = s.file_id
   LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
-`).all().filter((s) => !isExcluded(s.file_path));
+`
+  )
+  .all()
+  .filter((s) => !isExcluded(s.file_path));
 
 const idToRow = new Map(rows.map((s) => [s.id, s]));
 const nameIndex = new Map();
@@ -112,12 +158,17 @@ for (const [, group] of byDir) {
 }
 
 // 4. Top entry points by PR — surfaces command-surface symbols
-const entryRows = db.prepare(`
+const entryRows = db
+  .prepare(
+    `
   SELECT s.id, COALESCE(p.score, 0) AS pr
   FROM entry_points ep
   JOIN symbols s ON s.id = ep.symbol_id
   LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
-`).all().filter((e) => idToRow.has(e.id))
+`
+  )
+  .all()
+  .filter((e) => idToRow.has(e.id))
   .sort((a, b) => b.pr - a.pr);
 for (const e of entryRows.slice(0, TOP_ENTRY_POINTS)) sampleIds.add(e.id);
 
@@ -127,22 +178,24 @@ if (sample.length > MAX_SAMPLE) sample = sample.slice(0, MAX_SAMPLE);
 const sampledIds = new Set(sample.map((s) => s.id));
 
 console.error(
-  `sampled ${sample.length} symbols (global=${TOP_K_GLOBAL} + perFile=${TOP_K_PER_FILE} + perDir=${TOP_K_PER_DIR} + entries=${TOP_ENTRY_POINTS}, cap ${MAX_SAMPLE})`,
+  `sampled ${sample.length} symbols (global=${TOP_K_GLOBAL} + perFile=${TOP_K_PER_FILE} + perDir=${TOP_K_PER_DIR} + entries=${TOP_ENTRY_POINTS}, cap ${MAX_SAMPLE})`
 );
 
 // ---------- Skeleton edges + adjacency for verification ----------
-const callEdges = db.prepare(
-  `SELECT from_symbol_id AS f, to_symbol_id AS t FROM edges WHERE kind = 'call'`
-).all().filter((e) => idToRow.has(e.f) && idToRow.has(e.t));
+const callEdges = db
+  .prepare(`SELECT from_symbol_id AS f, to_symbol_id AS t FROM edges WHERE kind = 'call'`)
+  .all()
+  .filter((e) => idToRow.has(e.f) && idToRow.has(e.t));
 const adj = new Map();
 for (const id of idToRow.keys()) adj.set(id, new Set());
-for (const e of callEdges) { adj.get(e.f).add(e.t); adj.get(e.t).add(e.f); }
+for (const e of callEdges) {
+  adj.get(e.f).add(e.t);
+  adj.get(e.t).add(e.f);
+}
 const skeletonEdges = callEdges.filter((e) => sampledIds.has(e.f) && sampledIds.has(e.t));
 
 // ---------- Build prompt ----------
-const filesList = [...byFile.entries()]
-  .map(([p, g]) => [p, g.length])
-  .sort((a, b) => b[1] - a[1]);
+const filesList = [...byFile.entries()].map(([p, g]) => [p, g.length]).sort((a, b) => b[1] - a[1]);
 
 const prompt = buildPrompt({ sample, skeletonEdges, filesList });
 const promptPath = resolve(repoArg, ".dora/spike-hybrid.prompt.txt");
@@ -160,11 +213,10 @@ if (flags.resp) {
   responseText = readFileSync(flags.resp, "utf8");
 } else {
   console.error(`calling claude-cli...`);
-  const r = spawnSync(
-    "claude",
-    ["-p", prompt, "--output-format", "text"],
-    { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
-  );
+  const r = spawnSync("claude", ["-p", prompt, "--output-format", "text"], {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
   if (r.status !== 0) {
     console.error("claude failed:", r.stderr || r.error);
     process.exit(1);
@@ -188,7 +240,8 @@ const proposals = JSON.parse(responseText.slice(jsonStart, jsonEnd + 1));
 // ---------- Verify members ----------
 function resolveMember(raw) {
   if (typeof raw !== "string") return null;
-  let bareName = null, fileHint = null;
+  let bareName = null,
+    fileHint = null;
 
   // Form A: backticked identifier — `NAME` (kind) @ path/to/file
   const btMatch = raw.match(/`([^`]+)`/);
@@ -221,7 +274,9 @@ function resolveMember(raw) {
   if (candidates.length === 0) return null;
   if (candidates.length === 1) return candidates[0];
   if (fileHint) {
-    const m = candidates.find((c) => c.file_path.endsWith(fileHint) || c.file_path.includes(fileHint));
+    const m = candidates.find(
+      (c) => c.file_path.endsWith(fileHint) || c.file_path.includes(fileHint)
+    );
     if (m) return m;
   }
   return candidates[0];
@@ -229,14 +284,18 @@ function resolveMember(raw) {
 
 const verifiedSubs = [];
 const assigned = new Map(); // id -> subsystem-name
-let totalMembersProposed = 0, totalHallucinated = 0;
+let totalMembersProposed = 0,
+  totalHallucinated = 0;
 
 for (const p of proposals) {
   const memberIds = [];
   const hallucinated = [];
   for (const raw of p.members ?? []) {
     const row = resolveMember(raw);
-    if (!row) { hallucinated.push(raw); continue; }
+    if (!row) {
+      hallucinated.push(raw);
+      continue;
+    }
     memberIds.push(row.id);
   }
   totalMembersProposed += (p.members ?? []).length;
@@ -266,8 +325,16 @@ for (const v of verifiedSubs) {
 }
 const dirDominator = new Map();
 for (const [dir, counts] of dirToSubCounts) {
-  let best = null, bestN = 0, total = 0;
-  for (const [n, c] of counts) { total += c; if (c > bestN) { bestN = c; best = n; } }
+  let best = null,
+    bestN = 0,
+    total = 0;
+  for (const [n, c] of counts) {
+    total += c;
+    if (c > bestN) {
+      bestN = c;
+      best = n;
+    }
+  }
   if (best && bestN >= 2 && bestN / total >= 0.5) dirDominator.set(dir, best);
 }
 
@@ -283,8 +350,13 @@ for (const v of verifiedSubs) {
 }
 const fileDominator = new Map();
 for (const [f, counts] of fileToSubCounts) {
-  let best = null, bestN = 0;
-  for (const [n, c] of counts) if (c > bestN) { bestN = c; best = n; }
+  let best = null,
+    bestN = 0;
+  for (const [n, c] of counts)
+    if (c > bestN) {
+      bestN = c;
+      best = n;
+    }
   if (best && bestN >= 1) fileDominator.set(f, best);
 }
 
@@ -294,11 +366,15 @@ for (const v of verifiedSubs) subNameTokens0.set(v.name, new Set(tokenize(v.name
 
 function basenameMatch(filePath) {
   const baseTokens = new Set(tokenize(basename(filePath).replace(/\.[a-z]+$/, "")));
-  let bestSub = null, bestOverlap = 0;
+  let bestSub = null,
+    bestOverlap = 0;
   for (const [subName, toks] of subNameTokens0) {
     let overlap = 0;
     for (const t of baseTokens) if (toks.has(t)) overlap++;
-    if (overlap > bestOverlap) { bestOverlap = overlap; bestSub = subName; }
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      bestSub = subName;
+    }
   }
   return bestOverlap >= 1 ? { sub: bestSub, overlap: bestOverlap } : null;
 }
@@ -308,7 +384,9 @@ function basenameMatch(filePath) {
 //   2. file-dominator (flat repos where multiple subs share a dir)
 //   3. file-basename token overlap with sub name (when file has no LLM members)
 //   4. dir-fallback (true orphan)
-let n_dirPlaced = 0, n_filePlaced = 0, n_basenamePlaced = 0;
+let n_dirPlaced = 0,
+  n_filePlaced = 0,
+  n_basenamePlaced = 0;
 const basenameFolds = []; // diagnostics
 const fallbackSubs = new Map();
 for (const r of rows) {
@@ -317,11 +395,17 @@ for (const r of rows) {
   const dirDom = dirDominator.get(dir);
   const fileDom = fileDominator.get(r.file_path);
   let target = null;
-  if (dirDom) { target = dirDom; n_dirPlaced++; }
-  else if (fileDom) { target = fileDom; n_filePlaced++; }
-  else {
+  if (dirDom) {
+    target = dirDom;
+    n_dirPlaced++;
+  } else if (fileDom) {
+    target = fileDom;
+    n_filePlaced++;
+  } else {
     const match = basenameMatch(r.file_path);
-    if (match) { target = match.sub; n_basenamePlaced++;
+    if (match) {
+      target = match.sub;
+      n_basenamePlaced++;
       basenameFolds.push({ file: r.file_path, into: match.sub, overlap: match.overlap });
     }
   }
@@ -336,7 +420,9 @@ for (const r of rows) {
     assigned.set(r.id, fbName);
   }
 }
-console.error(`placement: dir=${n_dirPlaced} file=${n_filePlaced} basename=${n_basenamePlaced} fallback=${[...fallbackSubs.values()].reduce((s,v)=>s+v.memberIds.length,0)}`);
+console.error(
+  `placement: dir=${n_dirPlaced} file=${n_filePlaced} basename=${n_basenamePlaced} fallback=${[...fallbackSubs.values()].reduce((s, v) => s + v.memberIds.length, 0)}`
+);
 
 // Second pass: fold orphan dir-fallbacks into an LLM subsystem when path
 // tokens overlap the subsystem name (e.g. `pkg/cmd/extension` → `extensions`).
@@ -348,11 +434,15 @@ const foldedDirs = new Set();
 for (const [fbName, v] of fallbackSubs) {
   const dirPath = fbName.replace("dir:", "");
   const dirTokens = new Set(tokenize(dirPath.replace(/\//g, "_")));
-  let bestSub = null, bestOverlap = 0;
+  let bestSub = null,
+    bestOverlap = 0;
   for (const [subName, toks] of subNameTokens) {
     let overlap = 0;
     for (const t of dirTokens) if (toks.has(t)) overlap++;
-    if (overlap > bestOverlap) { bestOverlap = overlap; bestSub = subName; }
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      bestSub = subName;
+    }
   }
   if (bestSub && bestOverlap >= 1) {
     const target = verifiedSubs.find((s) => s.name === bestSub);
@@ -360,7 +450,12 @@ for (const [fbName, v] of fallbackSubs) {
       target.memberIds.push(id);
       assigned.set(id, bestSub);
     }
-    foldedFallback.push({ from: dirPath, into: bestSub, n: v.memberIds.length, overlap: bestOverlap });
+    foldedFallback.push({
+      from: dirPath,
+      into: bestSub,
+      n: v.memberIds.length,
+      overlap: bestOverlap,
+    });
     foldedDirs.add(fbName);
   }
 }
@@ -383,7 +478,9 @@ const allSubs = [...verifiedSubs, ...fallbackArr];
 // ---------- D topic enrichment ----------
 const docFreq = new Map();
 for (const r of rows) {
-  const tokens = new Set(tokenize(r.name).concat(tokenize(basename(r.file_path).replace(/\.[a-z]+$/, ""))));
+  const tokens = new Set(
+    tokenize(r.name).concat(tokenize(basename(r.file_path).replace(/\.[a-z]+$/, "")))
+  );
   for (const t of tokens) docFreq.set(t, (docFreq.get(t) ?? 0) + 1);
 }
 const N = rows.length;
@@ -395,15 +492,20 @@ function topicProfile(memberIds) {
     const bag = tokenize(r.name).concat(tokenize(basename(r.file_path).replace(/\.[a-z]+$/, "")));
     for (const t of new Set(bag)) score.set(t, (score.get(t) ?? 0) + idf(t));
   }
-  return [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => t);
+  return [...score.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([t]) => t);
 }
 for (const s of allSubs) s.topicProfile = topicProfile(s.memberIds);
 
 // ---------- Cross-subsystem coupling ----------
-let crossEdges = 0, totalSubEdges = 0;
+let crossEdges = 0,
+  totalSubEdges = 0;
 const bridgeCounts = new Map();
 for (const e of callEdges) {
-  const a = assigned.get(e.f), b = assigned.get(e.t);
+  const a = assigned.get(e.f),
+    b = assigned.get(e.t);
   if (!a || !b) continue;
   totalSubEdges++;
   if (a === b) continue;
@@ -467,7 +569,9 @@ if (flags.json) {
 const out = [];
 out.push("# Spike F: hybrid (diverse-E + folder long-tail + topic enrichment)");
 out.push("");
-out.push(`_LLM partitions ${sample.length} sampled symbols; long tail placed by directory dominance; topic profile per subsystem._`);
+out.push(
+  `_LLM partitions ${sample.length} sampled symbols; long tail placed by directory dominance; topic profile per subsystem._`
+);
 out.push("");
 
 if (foldedFallback.length) {
@@ -486,12 +590,17 @@ for (const v of verifiedSubs.sort((a, b) => b.memberIds.length - a.memberIds.len
   const llmMembers = v.memberIds.filter((id) => sampledIds.has(id));
   const inheritedMembers = v.memberIds.filter((id) => !sampledIds.has(id));
   const conn = computeConnectivity(v.memberIds, adj);
-  out.push(`### ${v.name} · ${v.memberIds.length} members (${llmMembers.length} llm + ${inheritedMembers.length} dir-inherited) · _${v.role}_`);
+  out.push(
+    `### ${v.name} · ${v.memberIds.length} members (${llmMembers.length} llm + ${inheritedMembers.length} dir-inherited) · _${v.role}_`
+  );
   out.push(`**topic profile:** ${v.topicProfile.join(", ") || "(none)"}`);
   out.push(`**purpose:** ${v.purpose}`);
   out.push(`**rationale:** ${v.rationale}`);
   out.push(`**connectivity:** ${conn.toFixed(0)}% of members connected to ≥1 sibling`);
-  if (v.hallucinated.length) out.push(`**hallucinations:** ${v.hallucinated.length} (${v.hallucinated.slice(0,2).join(", ")})`);
+  if (v.hallucinated.length)
+    out.push(
+      `**hallucinations:** ${v.hallucinated.length} (${v.hallucinated.slice(0, 2).join(", ")})`
+    );
   out.push("**top members (by PR):**");
   const ms = v.memberIds.map((id) => idToRow.get(id)).sort((a, b) => b.pr - a.pr);
   for (const m of ms.slice(0, 5)) {
@@ -514,19 +623,28 @@ if (fallbackArr.length) {
     }
     out.push("");
   }
-  if (fallbackArr.length > 15) out.push(`_+${fallbackArr.length - 15} more long-tail subsystems_\n`);
+  if (fallbackArr.length > 15)
+    out.push(`_+${fallbackArr.length - 15} more long-tail subsystems_\n`);
 }
 
 out.push("## Coverage");
-out.push(`- LLM proposed members: ${totalMembersProposed}; hallucinated: ${totalHallucinated} (${totalMembersProposed ? ((totalHallucinated/totalMembersProposed)*100).toFixed(1) : 0}%)`);
+out.push(
+  `- LLM proposed members: ${totalMembersProposed}; hallucinated: ${totalHallucinated} (${totalMembersProposed ? ((totalHallucinated / totalMembersProposed) * 100).toFixed(1) : 0}%)`
+);
 out.push(`- Total filtered symbols: ${rows.length}`);
-out.push(`- Placed in LLM subsystems: ${verifiedSubs.reduce((s, v) => s + v.memberIds.length, 0)} (${((verifiedSubs.reduce((s, v) => s + v.memberIds.length, 0)/rows.length)*100).toFixed(1)}%)`);
-out.push(`- Placed in dir-fallback: ${fallbackArr.reduce((s, v) => s + v.memberIds.length, 0)} (${((fallbackArr.reduce((s, v) => s + v.memberIds.length, 0)/rows.length)*100).toFixed(1)}%)`);
+out.push(
+  `- Placed in LLM subsystems: ${verifiedSubs.reduce((s, v) => s + v.memberIds.length, 0)} (${((verifiedSubs.reduce((s, v) => s + v.memberIds.length, 0) / rows.length) * 100).toFixed(1)}%)`
+);
+out.push(
+  `- Placed in dir-fallback: ${fallbackArr.reduce((s, v) => s + v.memberIds.length, 0)} (${((fallbackArr.reduce((s, v) => s + v.memberIds.length, 0) / rows.length) * 100).toFixed(1)}%)`
+);
 out.push(`- Unplaced: ${rows.length - assigned.size}`);
 out.push("");
 
 out.push("## Cross-subsystem coupling");
-out.push(`- cross-sub call edges: ${crossEdges} / ${totalSubEdges} (${totalSubEdges ? ((crossEdges/totalSubEdges)*100).toFixed(1) : 0}%)`);
+out.push(
+  `- cross-sub call edges: ${crossEdges} / ${totalSubEdges} (${totalSubEdges ? ((crossEdges / totalSubEdges) * 100).toFixed(1) : 0}%)`
+);
 const topBridges = [...bridgeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
 out.push("- top bridges:");
 for (const [k, n] of topBridges) out.push(`  - \`${k}\`: ${n} edges`);
@@ -534,7 +652,9 @@ out.push("");
 
 out.push("## Meta");
 out.push(`- db: ${dbPath}`);
-out.push(`- LLM sampled symbols: ${sample.length} (global=${TOP_K_GLOBAL}, per-file=${TOP_K_PER_FILE}, cap=${MAX_SAMPLE})`);
+out.push(
+  `- LLM sampled symbols: ${sample.length} (global=${TOP_K_GLOBAL}, per-file=${TOP_K_PER_FILE}, cap=${MAX_SAMPLE})`
+);
 out.push(`- skeleton edges: ${skeletonEdges.length}`);
 out.push(`- runtime: ${Date.now() - t0}ms`);
 
@@ -546,7 +666,10 @@ function computeConnectivity(memberIds, adj) {
   let n = 0;
   for (const id of memberIds) {
     for (const nb of adj.get(id) ?? []) {
-      if (set.has(nb) && nb !== id) { n++; break; }
+      if (set.has(nb) && nb !== id) {
+        n++;
+        break;
+      }
     }
   }
   return (n / memberIds.length) * 100;
@@ -558,14 +681,24 @@ function buildPrompt({ sample, skeletonEdges, filesList }) {
   lines.push("Group the listed symbols into 10-16 cohesive SUBSYSTEMS.");
   lines.push("");
   lines.push("Each subsystem MUST have one of these roles:");
-  lines.push("  - `plumbing`: utility/infra that everything depends on (config, http client, logging)");
-  lines.push("  - `command-surface`: user-facing commands or API endpoints (one subsystem per related cluster)");
-  lines.push("  - `adapter`: integration with an external system (DB, filesystem, network protocol)");
+  lines.push(
+    "  - `plumbing`: utility/infra that everything depends on (config, http client, logging)"
+  );
+  lines.push(
+    "  - `command-surface`: user-facing commands or API endpoints (one subsystem per related cluster)"
+  );
+  lines.push(
+    "  - `adapter`: integration with an external system (DB, filesystem, network protocol)"
+  );
   lines.push("  - `feature`: a feature area implementing a coherent capability");
   lines.push("  - `data`: schemas, models, types that other code reads/writes");
   lines.push("");
-  lines.push("Aim for a MIX of roles — if it's a CLI/tool repo, include `command-surface` subsystems even if those symbols have lower PageRank.");
-  lines.push("**Target: at least 70% of sampled symbols placed into a subsystem.** Add more (smaller) subsystems if needed for coverage.");
+  lines.push(
+    "Aim for a MIX of roles — if it's a CLI/tool repo, include `command-surface` subsystems even if those symbols have lower PageRank."
+  );
+  lines.push(
+    "**Target: at least 70% of sampled symbols placed into a subsystem.** Add more (smaller) subsystems if needed for coverage."
+  );
   lines.push("");
   lines.push("## Files (path → symbol count)");
   for (const [p, n] of filesList.slice(0, 60)) lines.push(`- ${p} (${n})`);
@@ -585,8 +718,12 @@ function buildPrompt({ sample, skeletonEdges, filesList }) {
   lines.push("");
   lines.push("## Output");
   lines.push("Return ONLY a JSON array, no prose, no markdown fences.");
-  lines.push("Each element: { \"name\": string (kebab-case), \"role\": one of the roles above, \"purpose\": string (one sentence), \"members\": [fq_name strings — drawn from the sampled-symbols list; do not invent names], \"rationale\": string (cite specific symbols or edges that justify the grouping) }");
-  lines.push("Every member fq_name MUST appear verbatim in the sampled symbols list above (use the backticked identifier).");
+  lines.push(
+    'Each element: { "name": string (kebab-case), "role": one of the roles above, "purpose": string (one sentence), "members": [fq_name strings — drawn from the sampled-symbols list; do not invent names], "rationale": string (cite specific symbols or edges that justify the grouping) }'
+  );
+  lines.push(
+    "Every member fq_name MUST appear verbatim in the sampled symbols list above (use the backticked identifier)."
+  );
   lines.push("It is OK to leave some symbols unassigned.");
   return lines.join("\n");
 }

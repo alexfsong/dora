@@ -7,7 +7,11 @@ export interface SearchPaletteProps {
   readonly onPick: (symbolId: number) => void;
 }
 
-export function SearchPalette({ open, onClose, onPick }: SearchPaletteProps): React.ReactElement | null {
+export function SearchPalette({
+  open,
+  onClose,
+  onPick,
+}: SearchPaletteProps): React.ReactElement | null {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [cursor, setCursor] = useState(0);

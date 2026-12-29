@@ -1,7 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-export interface MacroMember { id: number; filePath: string; name: string; kind: string }
+export interface MacroMember {
+  id: number;
+  filePath: string;
+  name: string;
+  kind: string;
+}
 export interface MacroSub {
   name: string;
   role: string;
@@ -9,12 +14,21 @@ export interface MacroSub {
   topicProfile?: string[];
   members: MacroMember[];
 }
-export interface MacroCache { subsystems: MacroSub[] }
-export interface IdentityCache { name: string; description: string | null }
+export interface MacroCache {
+  subsystems: MacroSub[];
+}
+export interface IdentityCache {
+  name: string;
+  description: string | null;
+}
 
 function readJson<T>(path: string): T | null {
   if (!existsSync(path)) return null;
-  try { return JSON.parse(readFileSync(path, "utf8")) as T; } catch { return null; }
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as T;
+  } catch {
+    return null;
+  }
 }
 
 export function loadMacro(repoPath: string): MacroCache | null {

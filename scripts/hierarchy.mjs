@@ -20,15 +20,17 @@ import { buildGraph, louvain, folderHierarchyPrior } from "../core/dist/graph/in
 
 const args = process.argv.slice(2);
 const flags = Object.fromEntries(
-  args.filter((a) => a.startsWith("--")).map((a) => {
-    const [k, v] = a.replace(/^--/, "").split("=");
-    return [k, v ?? "true"];
-  }),
+  args
+    .filter((a) => a.startsWith("--"))
+    .map((a) => {
+      const [k, v] = a.replace(/^--/, "").split("=");
+      return [k, v ?? "true"];
+    })
 );
 const repoArg = args.find((a) => !a.startsWith("--"));
 if (!repoArg) {
   console.error(
-    "usage: node scripts/hierarchy.mjs <repo-path> [--resolutions=0.3,1.0,3.0] [--signals=call,dir,name] [--exclude=...]",
+    "usage: node scripts/hierarchy.mjs <repo-path> [--resolutions=0.3,1.0,3.0] [--signals=call,dir,name] [--exclude=...]"
   );
   process.exit(1);
 }
@@ -45,9 +47,24 @@ const SIGNALS = new Set((flags.signals ?? "call,dir,name").split(","));
 const EXCLUDE = (flags.exclude ?? "_examples/,_test.go").split(",").filter(Boolean);
 const MIN_MEMBERS = Number(flags["min-members"] ?? 2);
 const NAME_PATTERNS = [
-  "Handler", "Service", "Repository", "Controller", "Router", "Mux",
-  "Tree", "Node", "Writer", "Reader", "Encoder", "Decoder",
-  "Manager", "Builder", "Factory", "Client", "Server", "Middleware",
+  "Handler",
+  "Service",
+  "Repository",
+  "Controller",
+  "Router",
+  "Mux",
+  "Tree",
+  "Node",
+  "Writer",
+  "Reader",
+  "Encoder",
+  "Decoder",
+  "Manager",
+  "Builder",
+  "Factory",
+  "Client",
+  "Server",
+  "Middleware",
 ];
 
 const isExcluded = (path) => EXCLUDE.some((needle) => path.includes(needle));
@@ -63,7 +80,7 @@ const allSymbolsRaw = db
             COALESCE(p.score, 0) AS pr
        FROM symbols s
        JOIN files f ON f.id = s.file_id
-       LEFT JOIN pagerank_scores p ON p.symbol_id = s.id`,
+       LEFT JOIN pagerank_scores p ON p.symbol_id = s.id`
   )
   .all();
 
@@ -72,7 +89,7 @@ const symById = new Map(allSymbols.map((s) => [s.id, s]));
 const nodeIds = [...symById.keys()];
 
 console.error(
-  `loaded ${allSymbols.length} symbols (${allSymbolsRaw.length - allSymbols.length} excluded)`,
+  `loaded ${allSymbols.length} symbols (${allSymbolsRaw.length - allSymbols.length} excluded)`
 );
 
 // ---------- build weighted edges ----------
@@ -175,7 +192,8 @@ function contract(graph, partition) {
   const superEdges = [];
   for (const [k, w] of superEdgeMap) {
     const [aStr, bStr] = k.split("|");
-    const a = Number(aStr), b = Number(bStr);
+    const a = Number(aStr),
+      b = Number(bStr);
     // Halve because graph.outEdges already double-counts undirected edges across nodes;
     // but louvain symmetrizes internally — keep raw weights, it's fine.
     if (a === b) {
@@ -219,7 +237,13 @@ for (let phaseIdx = 0; phaseIdx < 10; phaseIdx++) {
       origPartition.set(origId, comm);
     }
   }
-  phases.push({ phase: phaseIdx, resolution: phaseResolution, partition: origPartition, distinct, currentNodes: currentGraph.nodes.length });
+  phases.push({
+    phase: phaseIdx,
+    resolution: phaseResolution,
+    partition: origPartition,
+    distinct,
+    currentNodes: currentGraph.nodes.length,
+  });
 
   if (distinct === 1) break; // collapsed
   if (distinct === currentGraph.nodes.length && phaseIdx > 0) break; // no merges and we're past phase 0 — give up
@@ -240,7 +264,7 @@ for (let phaseIdx = 0; phaseIdx < 10; phaseIdx++) {
 console.error(`phases produced: ${phases.length}`);
 for (const p of phases) {
   console.error(
-    `  phase ${p.phase}: ${p.distinct} communities (from ${p.currentNodes} super-nodes, res=${p.resolution.toFixed(3)})`,
+    `  phase ${p.phase}: ${p.distinct} communities (from ${p.currentNodes} super-nodes, res=${p.resolution.toFixed(3)})`
   );
 }
 
@@ -251,9 +275,18 @@ const L1level = phases[phases.length - 1];
 const L2level = phases[Math.floor(phases.length / 2)] ?? L1level;
 
 const levels = [
-  { resolution: `phase ${L1level.phase} (coarse, res=${L1level.resolution.toFixed(3)})`, partition: L1level.partition },
-  { resolution: `phase ${L2level.phase} (mid, res=${L2level.resolution.toFixed(3)})`, partition: L2level.partition },
-  { resolution: `phase ${L3level.phase} (fine, res=${L3level.resolution.toFixed(3)})`, partition: L3level.partition },
+  {
+    resolution: `phase ${L1level.phase} (coarse, res=${L1level.resolution.toFixed(3)})`,
+    partition: L1level.partition,
+  },
+  {
+    resolution: `phase ${L2level.phase} (mid, res=${L2level.resolution.toFixed(3)})`,
+    partition: L2level.partition,
+  },
+  {
+    resolution: `phase ${L3level.phase} (fine, res=${L3level.resolution.toFixed(3)})`,
+    partition: L3level.partition,
+  },
 ];
 
 // ---------- assemble nested hierarchy ----------

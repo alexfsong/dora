@@ -10,10 +10,12 @@ import { existsSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const flags = Object.fromEntries(
-  args.filter((a) => a.startsWith("--")).map((a) => {
-    const [k, v] = a.replace(/^--/, "").split("=");
-    return [k, v ?? "true"];
-  }),
+  args
+    .filter((a) => a.startsWith("--"))
+    .map((a) => {
+      const [k, v] = a.replace(/^--/, "").split("=");
+      return [k, v ?? "true"];
+    })
 );
 const repoArg = args.find((a) => !a.startsWith("--"));
 if (!repoArg) {
@@ -48,7 +50,7 @@ const allSymbolsRaw = db
      FROM symbols s
      JOIN files f ON f.id = s.file_id
      LEFT JOIN pagerank_scores p ON p.symbol_id = s.id
-     LEFT JOIN communities c ON c.symbol_id = s.id`,
+     LEFT JOIN communities c ON c.symbol_id = s.id`
   )
   .all();
 
@@ -74,7 +76,9 @@ const entryPoints = db.prepare(`SELECT symbol_id, kind FROM entry_points`).all()
 // ---------- 1. at-a-glance ----------
 
 const fileStats = db
-  .prepare(`SELECT language, COUNT(*) AS n, SUM(byte_size) AS bytes FROM files GROUP BY language ORDER BY n DESC`)
+  .prepare(
+    `SELECT language, COUNT(*) AS n, SUM(byte_size) AS bytes FROM files GROUP BY language ORDER BY n DESC`
+  )
   .all();
 
 let out = "";
@@ -163,7 +167,8 @@ out += `\n`;
 // seeds: prefer API-surface symbols (real entry into the library), then entry_points.
 const apiIds = new Set(apiSurface.map((s) => s.id));
 const seedSyms = [...apiSurface].sort((a, b) => b.pr - a.pr);
-for (const e of entryPoints) if (symById.has(e.symbol_id) && !apiIds.has(e.symbol_id)) seedSyms.push(symById.get(e.symbol_id));
+for (const e of entryPoints)
+  if (symById.has(e.symbol_id) && !apiIds.has(e.symbol_id)) seedSyms.push(symById.get(e.symbol_id));
 
 const paths = [];
 for (const seed of seedSyms.slice(0, 30)) {

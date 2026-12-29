@@ -37,7 +37,10 @@ interface MacroFull {
 const BRIDGE_SEP_RE = /\s*[↔=]+>?\s*|\s*<->\s*/;
 
 function splitPair(pair: string): [string, string] | null {
-  const parts = pair.split(BRIDGE_SEP_RE).map((s) => s.trim()).filter(Boolean);
+  const parts = pair
+    .split(BRIDGE_SEP_RE)
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (parts.length !== 2) return null;
   return [parts[0]!, parts[1]!];
 }
@@ -144,7 +147,9 @@ export function registerSubsystemGraphRoutes(app: FastifyInstance, ctx: ServerCo
       } satisfies SubsystemDrillResponse;
     }
 
-    const placeholders = Array.from(memberIds).map(() => "?").join(",");
+    const placeholders = Array.from(memberIds)
+      .map(() => "?")
+      .join(",");
     const ids = Array.from(memberIds);
     const rows = ctx.db
       .prepare(
@@ -167,14 +172,24 @@ export function registerSubsystemGraphRoutes(app: FastifyInstance, ctx: ServerCo
         const other = subOfSymbol.get(r.t);
         if (!other || other.name === sub.name) continue;
         const key = `${other.name}|out`;
-        const g = ghostMap.get(key) ?? { subsystem: other.name, role: other.role, edges: 0, direction: "out" as const };
+        const g = ghostMap.get(key) ?? {
+          subsystem: other.name,
+          role: other.role,
+          edges: 0,
+          direction: "out" as const,
+        };
         g.edges += r.c;
         ghostMap.set(key, g);
       } else if (!fromIn && toIn) {
         const other = subOfSymbol.get(r.f);
         if (!other || other.name === sub.name) continue;
         const key = `${other.name}|in`;
-        const g = ghostMap.get(key) ?? { subsystem: other.name, role: other.role, edges: 0, direction: "in" as const };
+        const g = ghostMap.get(key) ?? {
+          subsystem: other.name,
+          role: other.role,
+          edges: 0,
+          direction: "in" as const,
+        };
         g.edges += r.c;
         ghostMap.set(key, g);
       }
@@ -191,9 +206,11 @@ export function registerSubsystemGraphRoutes(app: FastifyInstance, ctx: ServerCo
   });
 
   app.get("/graph/directories", async () => {
-    const files = ctx.db
-      .prepare(`SELECT id, path, language FROM files`)
-      .all() as { id: number; path: string; language: string | null }[];
+    const files = ctx.db.prepare(`SELECT id, path, language FROM files`).all() as {
+      id: number;
+      path: string;
+      language: string | null;
+    }[];
 
     const topDirOf = (p: string): string => {
       const seg = p.split("/").filter(Boolean);
@@ -237,7 +254,12 @@ export function registerSubsystemGraphRoutes(app: FastifyInstance, ctx: ServerCo
     }
 
     const nodes = Array.from(dirCount.entries())
-      .map(([dir, v]) => ({ id: dir, name: dir, fileCount: v.files, languages: Array.from(v.langs) }))
+      .map(([dir, v]) => ({
+        id: dir,
+        name: dir,
+        fileCount: v.files,
+        languages: Array.from(v.langs),
+      }))
       .sort((a, b) => b.fileCount - a.fileCount);
 
     return { nodes, edges: Array.from(dirEdgeMap.values()) };

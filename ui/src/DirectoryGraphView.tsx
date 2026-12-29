@@ -13,7 +13,11 @@ import { api, type DirectoryGraphResponse } from "./api.js";
 
 type NodeData = { label: string };
 
-function layout(nodes: Node<NodeData>[], edges: Edge[], sizeOf: (id: string) => { w: number; h: number }): Node<NodeData>[] {
+function layout(
+  nodes: Node<NodeData>[],
+  edges: Edge[],
+  sizeOf: (id: string) => { w: number; h: number }
+): Node<NodeData>[] {
   const g = new dagre.graphlib.Graph();
   g.setDefaultEdgeLabel(() => ({}));
   g.setGraph({ rankdir: "LR", nodesep: 32, ranksep: 80 });
@@ -49,7 +53,10 @@ function Inner(): React.ReactElement {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    api.directoryGraph().then(setData).catch((e: Error) => setErr(e.message));
+    api
+      .directoryGraph()
+      .then(setData)
+      .catch((e: Error) => setErr(e.message));
   }, []);
 
   const { nodes, edges } = useMemo(() => {
@@ -64,7 +71,9 @@ function Inner(): React.ReactElement {
       id: n.id,
       position: { x: 0, y: 0 },
       type: "default",
-      data: { label: `${n.name}\n${n.fileCount} files${n.languages.length ? ` · ${n.languages.join(",")}` : ""}` },
+      data: {
+        label: `${n.name}\n${n.fileCount} files${n.languages.length ? ` · ${n.languages.join(",")}` : ""}`,
+      },
       style: {
         background: "#161b22",
         border: "1px solid #30363d",
