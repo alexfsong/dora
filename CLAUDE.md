@@ -1,6 +1,6 @@
 # dora
 
-Dora helps people understand code they own but didn't write. It indexes a repo into a graph on the owner's machine, then an
+Dora bridges the gap between agents and coders: it helps people fully understand code they own but didn't write. It indexes a repo into a graph on the owner's machine, then an
 LLM explains it, and any explanation whose quotes don't match the source is rejected. A public repo: keep private code, names and
 paths out of examples, issues and PRs.
 
