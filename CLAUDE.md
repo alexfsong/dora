@@ -1,16 +1,24 @@
 # dora
 
-<!-- What this project is, in two or three sentences. Agents read this first. -->
+Dora helps people understand code they own but didn't write. It indexes a repo into a graph on the owner's machine, then an
+LLM explains it, and any explanation whose quotes don't match the source is rejected. A public repo: keep private code, names and
+paths out of examples, issues and PRs.
 
 ## Commands
 - Setup: `scripts/agent/setup`
 - Verify (build + tests + checks): `scripts/verify`
 
 ## Layout
-<!-- The important directories and files, and what lives where. -->
+The README's "What lives where" table covers the packages. Two things it doesn't say:
+- `cli/src/ingest/ingest.ts` builds the call links, by name only. `lsp/` exists, but indexing doesn't use it yet.
+- `server/src/routes/macro.ts` fills the Purpose page by running `scripts/spike-hybrid.mjs`, which calls the `claude` CLI itself,
+  outside the provider, privacy and counter code.
 
 ## Conventions
-<!-- Style, patterns to follow, things to avoid. -->
+- Facts and AI text stay visibly separate in the UI ("from source", "from graph", "verified").
+- The same index must give the same walkthrough, byte for byte (`core/src/walkthrough/determinism.test.ts`).
+- Never loosen the citation check to make more explanations pass.
+- CI also runs `pnpm format:check`, which `scripts/verify` doesn't. Run both.
 
 <!-- agent-kit:start (managed by agent-ops: `ao sync` rewrites this block; edit outside it) -->
 ## Working in this repo (humans and agents)
