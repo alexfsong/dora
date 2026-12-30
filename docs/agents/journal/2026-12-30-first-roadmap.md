@@ -6,3 +6,5 @@
 - The owner then said what it's for: bridging the gap between agents and coders, with the aim of understanding a codebase fully. The
   goals now say that, and a path through the whole codebase comes before reading single changes.
 - Next: the owner edits the roadmap, then the first milestone is filed.
+- The owner never decided on the privacy preview, so it moved to someday, and asked for better traces and explanations. Both now lead.
+  The comparison is in `research/2026-12-30-explanations.md`.
