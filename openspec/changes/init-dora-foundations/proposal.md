@@ -28,5 +28,5 @@ AI-assisted ("vibe-coded") development is producing codebases faster than humans
 
 - New repo from scratch: no existing code or APIs affected.
 - External dependencies introduced: tree-sitter grammars (py/ts/js/go), language servers (pyright, tsserver, gopls), a single-file graph store (SQLite with sqlite-vec for embeddings), an embedding model downloaded on first run (overridable via `--embed-model-path`), and an LLM provider (Anthropic by default; pluggable).
-- Privacy posture: index and embeddings live on the user's machine; only narration calls leave the host, and only with redacted snippets the user can preview.
+- Privacy posture: index and embeddings live on the user's machine; explanations send code to the configured LLM provider.
 - Performance budget to establish in design: initial index of a 100k-LOC repo in under ~5 min on a laptop; warm walkthrough render under 1s.

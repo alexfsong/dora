@@ -4,7 +4,7 @@
 
 Dora indexes a repo into a deterministic graph (tree-sitter + LSP + PageRank + Louvain), then narrates symbols and call-paths with an LLM that is _constrained_ to cite real source spans. Every explanation is rejected at post-check if its quotes don't match the file byte-for-byte (with a small whitespace + line-window tolerance). No quote, no explanation.
 
-Status: **v1.0.1**. Python / TypeScript / JavaScript / Go. Local-first — index, embeddings, and provider calls all happen on your machine (claude-cli or Ollama).
+Status: **v1.0.1**. Python / TypeScript / JavaScript / Go. The index stays on your machine; explanations send code to the model you choose (Claude through the `claude` CLI, or a local Ollama).
 
 ## The wedge
 
@@ -22,7 +22,7 @@ Dora sits between the two. The graph is built deterministically from the code; n
 | Doc-comments / docstrings           | not surfaced                      | extracted per symbol, rendered alongside LLM commentary  |
 | Persistence of human edits / claims | regenerated each run              | (v2, planned) per-claim YAML manifest, supersedes-chain  |
 | Substrate                           | JSON blob, regenerated            | SQLite + sqlite-vec, queryable, incremental              |
-| Privacy                             | depends on host plugin / provider | local-first, single configurable LLM call per narration  |
+| Privacy                             | depends on host plugin / provider | index stays local; explanations go to the model you pick |
 | Walkthrough order                   | LLM-decided                       | deterministic BFS over PageRank-ranked graph, stable IDs |
 
 The unfair version: if our citation post-check rejects a narration, you get a small "could not verify" placeholder with the failure reason — not a confident-sounding paragraph that's secretly wrong.
@@ -74,7 +74,7 @@ dora doctor
 dora index [path]              build .dora/index.db
 dora serve [-p port]           start server + open UI (needs an index)
 dora walkthrough <symbol>      print a walkthrough as markdown
-dora explain <symbol-or-path>  one-shot LLM explanation (privacy-gated)
+dora explain <symbol-or-path>  one-shot LLM explanation
 dora doctor                    check LSP / providers / embed model
 ```
 
@@ -141,8 +141,6 @@ embedModel: jina-base-code # or "nomic-embed-text" (via Ollama)
 walkthrough:
   maxDepth: 8
   minImportance: 0
-privacy:
-  rememberConsent: false # set true to skip the per-session preview
 server:
   port: 0 # 0 = random; pin a port for a stable origin
   openBrowser: true
@@ -150,7 +148,7 @@ server:
 
 ## Privacy
 
-The index and embeddings stay on disk. The **only** thing that leaves your machine is the narration payload sent to the LLM provider you configured, and the first such call per session triggers a preview showing exact bytes/span before sending. See [`docs/privacy.md`](docs/privacy.md).
+The index stays on disk. Explanations and chat send the code they explain to the model you configured, and the Purpose page sends file and symbol names to Claude. See [`docs/privacy.md`](docs/privacy.md).
 
 ## Roadmap
 

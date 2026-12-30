@@ -3,7 +3,6 @@ export * from "./prompts.js";
 export * from "./citations.js";
 export * from "./narrate.js";
 export * from "./cache.js";
-export * from "./privacy.js";
 export {
   createClaudeCliProvider,
   ClaudeCliError,

@@ -50,14 +50,3 @@ The narration subsystem SHALL access the LLM through a provider interface; the d
 #### Scenario: Switching to a local model
 - **WHEN** a user sets `provider: ollama` and a model name in the Dora config
 - **THEN** narration requests SHALL be routed through the Ollama provider with no other change required.
-
-### Requirement: Pre-send privacy preview
-Before the first outbound narration call in a session, the system SHALL show the user the exact payload to be sent and require confirmation; the user MAY suppress further prompts for the current repo.
-
-#### Scenario: First call in session
-- **WHEN** narration would trigger the first outbound LLM call of the session
-- **THEN** the UI/CLI SHALL display the payload and block until the user confirms.
-
-#### Scenario: Suppressed prompts
-- **WHEN** the user has previously selected "don't ask again for this repo"
-- **THEN** subsequent narration calls SHALL proceed without re-prompting until the user clears the preference.

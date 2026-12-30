@@ -23,7 +23,6 @@ Goal: a tag a small group of real users can install and try on their own repos. 
 ## UX bars
 
 - [ ] First-run embed-model consent prompt appears, the printed size is accurate, and `--embed-model-path` skips the download.
-- [ ] First-run narration privacy preview appears, shows the actual payload, and "don't ask again" persists per repo.
 - [ ] Stale-narration badge appears when source under a step is edited after the cache entry was written.
 - [ ] `inferred` vs `static` edges are visually distinct in the walkthrough player.
 - [ ] `dora serve` on port `0` (random) opens the browser correctly; CSRF + origin guards reject a non-loopback request (verify with `curl -H 'Origin: http://example.com'`).

@@ -65,7 +65,6 @@ git repo  ──┐               │  cli/src/config.ts │
    │ @dora/llm           │────┘
    │  ClaudeCliProvider  │ (OAuth, no API key)
    │  OllamaProvider     │ (HTTP)
-   │  privacy preview    │ (per-session preview, per-repo "don't ask again")
    │  citation check     │ (regex span match, retry once, degrade)
    │  narration cache    │ (stepId|contentHash|modelId|promptVersion)
    └─────────────────────┘
@@ -125,7 +124,6 @@ Determinism is enforced by `core/src/walkthrough/determinism.test.ts` — same C
 - `prompts.ts` — `node-narration`, `step-narration`, `scoped-chat` templates. Every prompt is graph-grounded: file path + exact span + immediate callers/callees + parent abstraction summary, plus a hard instruction "Explain only what this span does. If a claim cannot be supported by the span, say 'not visible here.'"
 - `citations.ts` — post-check that every cited `file:line-line` actually exists in the source. On mismatch: retry once, then degrade to "signatures only" with a warning.
 - `cache.ts` — narration cache keyed by `(stepId|symbolId, contentHash, modelId, promptVersion)`. Hashing the span content invalidates entries whose span changes; UI shows a stale badge instead of silently serving old text.
-- `privacy.ts` — `withPrivacyPreview` wraps a provider with a per-session confirm callback. `makeInMemoryPrefs` provides the "don't ask again" toggle the CLI persists to `.dora/preferences.json`.
 - `embed/` — embed model registry + resolver. `resolveEmbedModel` handles consent prompt + download to `~/.dora/models/`, or accepts `--embed-model-path` for offline use.
 
 ## Server (`server/src/`)
@@ -169,7 +167,7 @@ For dev: `pnpm -F @dora/ui dev` runs the Vite dev server; `DORA_DEV=1 dora serve
 
 ## Configuration cascade (`cli/src/config.ts`)
 
-Defaults → `~/.config/dora/config.yaml` → `<repo>/.dora/config.yaml` → CLI flags. The `merge` helper deep-merges three nested groups (`server`, `walkthrough`, `privacy`) and shallow-merges everything else.
+Defaults → `~/.config/dora/config.yaml` → `<repo>/.dora/config.yaml` → CLI flags. The `merge` helper deep-merges two nested groups (`server`, `walkthrough`) and shallow-merges everything else.
 
 ## Gotchas worth pre-loading
 
