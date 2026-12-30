@@ -8,3 +8,5 @@
 - Next: the owner edits the roadmap, then the first milestone is filed.
 - The owner never decided on the privacy preview, so it moved to someday, and asked for better traces and explanations. Both now lead.
   The comparison is in `research/2026-12-30-explanations.md`.
+- The owner then set the bar: everything on the roadmap serves understanding a codebase without misinformation. Privacy, one-command install
+  and running locally came off it. The privacy preview is removed in its own PR.

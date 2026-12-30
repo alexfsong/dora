@@ -16,9 +16,13 @@ One flow (`narrate` in `llm/src/narrate.ts`), the same model, one run each. A de
 3. **Check the evidence:** every `[file:line "words"]` was compared with the source. All 14 matched here, and all 18 in the overview.
 4. **Go up a level:** short notes on three flows, plus the README, became one overview of the system.
 
-It found things worth fixing: failed explanations are cached, so they never get another try; "verified" means the quotes are real, not
+It found things worth fixing: failed explanations are cached, so `dora explain` never tries them again (the web UI has a refresh button); "verified" means the quotes are real, not
 that the explanation is right; indexing isn't incremental, though the README says so; and subsystems are folder paths, not
 Louvain clusters, because no import links are ever stored.
+
+**A summary can turn a true claim false.** The prototype said failures stick until the saved entry is replaced or removed, which is right. The
+first version of this note shortened that to "they never get another try", which is wrong: refresh removes the entry. So each level of
+explanation needs its own check, not only the lowest.
 
 **Not tested:** other languages, large flows, the cost on a big repo, and whether readers understand more.
 

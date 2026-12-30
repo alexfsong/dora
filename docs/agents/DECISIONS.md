@@ -18,3 +18,13 @@ Append-only. One entry per decision someone might later question.
   repeated them.
 - **What changes:** the unit is a whole flow, not one function. Showing the model one span and forbidding anything beyond it is what made
   the explanations restate the code.
+
+## 2026-12-30: Leave it out rather than guess (proposed)
+- **Decision:** the owner's bar is no misinformation. Links are shown only when the language's own tools confirm them. A claim that a
+  separate check can't support is left out of the explanation and listed as an open question.
+- **What this can and can't promise:** links and run order come from tools, so they can be tested against known answers. Explanations are
+  written by a model, and no check makes those certain. The checks make a wrong claim rare, and the lines beside it let the
+  reader catch it. Dora must never say otherwise.
+- **What it costs:** shorter explanations, visible gaps, and more model use for the check. The prototype's "Probably..." lines would go.
+- **Replaces:** the earlier target of 95% right links. One in twenty wrong is still misinformation.
+- **Alternatives considered:** labeling guesses as guesses (people remember the guess, not the label).
