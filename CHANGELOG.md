@@ -2,6 +2,12 @@
 
 All notable changes to Dora are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Removed
+
+- **Privacy preview.** `dora explain` no longer asks before it sends code to the model, and `--yes` and `privacy.rememberConsent` are gone. An old `privacy:` block in a config file is ignored. The web UI never had the preview, although the docs said so; `docs/privacy.md` now describes what is really sent.
+
 ## [1.0.1] — 2026-05-26
 
 ### Added

@@ -1,87 +1,36 @@
-# Privacy
+# What leaves your machine
 
-Dora's design principle: **the index never leaves your machine**. The only thing that goes over the network is the narration payload sent to the LLM provider you configured, and you see exactly what's about to be sent before the first call of each session.
+Dora has no account, no server of its own and no telemetry. It sends code to a model when you ask for an explanation. It doesn't ask first.
 
-## What stays local
+## What is sent
 
-| Artifact                                                     | Location                                                    | Leaves machine?                                                             |
-| ------------------------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Source code                                                  | your repo                                                   | no                                                                          |
-| Parsed AST / spans                                           | in-memory during index                                      | no                                                                          |
-| `.dora/index.db` (symbols, edges, spans, embeddings, scores) | `<repo>/.dora/index.db`                                     | no                                                                          |
-| Embedding model weights                                      | `~/.dora/models/<modelId>/`                                 | downloaded once from the model's host (Hugging Face by default), then local |
-| Narration cache                                              | `narration_cache` table inside `index.db`                   | no                                                                          |
-| Privacy preference ("don't ask again")                       | `.dora/preferences.json`                                    | no                                                                          |
-| Config                                                       | `~/.config/dora/config.yaml` and `<repo>/.dora/config.yaml` | no                                                                          |
+| When                                                           | What                                                                                                                                                                          | To                                                                                                   |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| You open a step with an explanation, or run `dora explain`     | The function's code and path, and the names, locations, signatures and doc comments of related functions. A second request follows if the first answer fails the quote check. | The model you configured                                                                             |
+| You ask a question in chat                                     | The same, and your question                                                                                                                                                   | The model you configured                                                                             |
+| You open the Purpose page, at most once a day unless refreshed | File paths, symbol names and which symbols call each other. No function bodies.                                                                                               | Claude, through the `claude` CLI, **even if you configured Ollama**                                  |
+| The first `dora index`                                         | Nothing of yours. It downloads an embedding model, after asking.                                                                                                              | The model's host (Hugging Face by default). Skip it with `--no-embed` or `--embed-model-path <file>` |
 
-Embedding inference (default `jina-embeddings-v2-base-code` via transformers.js) runs **in-process**. No HTTP call is made to embed your source.
+Your code is sent as it is. Dora doesn't look for secrets in it or remove them.
 
-## What leaves your machine
+- **`claude-cli`** (the default) goes through your local `claude` CLI and its login. Dora never sees your credentials.
+- **`ollama`** talks to `OLLAMA_BASE_URL`, which is `http://localhost:11434` unless you change it.
 
-Only narration / chat requests to the LLM provider you configured.
+## Keeping everything local
 
-| Provider               | What it sees                                                                                                     | Auth                                                                    |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `claude-cli` (default) | one prompt per request: file path, exact span (the source slice), and immediate callers/callees from the graph   | your local `claude` CLI's OAuth session — no API key required           |
-| `ollama`               | same payload, sent over HTTP to your local Ollama daemon at `OLLAMA_BASE_URL` (default `http://localhost:11434`) | none; stays on `localhost` unless you point `OLLAMA_BASE_URL` elsewhere |
+Use `ollama` on `localhost`, index with `--no-embed`, and don't open the Purpose page. The graph, the source view and `dora walkthrough` work without a model.
 
-`ollama` is local-only by default. `claude-cli` shells out through the official Claude CLI, which uses your Anthropic subscription's OAuth — Dora itself never holds your credentials.
+## What stays on disk
 
-The payload **never** includes:
+| What                                             | Where                                                       |
+| ------------------------------------------------ | ----------------------------------------------------------- |
+| Index and saved explanations                     | `<repo>/.dora/index.db`                                     |
+| Purpose page result, and the prompt that made it | `<repo>/.dora/`                                             |
+| Embedding model                                  | `~/.dora/models/`                                           |
+| Config                                           | `~/.config/dora/config.yaml` and `<repo>/.dora/config.yaml` |
 
-- Your entire repo or arbitrary chunks of it.
-- Files outside the current step's span.
-- The embedding vectors.
-- Your shell environment, paths outside the repo, or git history.
-
-## Privacy preview
-
-The first narration call of each session opens a confirmation prompt showing:
-
-- The provider id and model.
-- The approximate byte count of the request.
-- The exact `system` and `user` strings about to be sent.
-
-Decline and the call is aborted with `PrivacyDeniedError`. Accept and the rest of the session reuses the consent.
-
-Per-repo "don't ask again" persists to `.dora/preferences.json` and skips the preview. Set `privacy.rememberConsent: true` in `.dora/config.yaml` to opt in by default.
-
-Implementation: `llm/src/privacy.ts` — `withPrivacyPreview(provider, options)` wraps any `LLMProvider`. The server runs every outgoing call through it.
-
-## Citation post-check
-
-Every narration response is regex-scanned for `file:line-line` references; each one must point to a span that exists in the source. On mismatch we retry once, then degrade to a "signatures-only" response with a stale-narration badge in the UI. This catches "the model invented a function" before it reaches you, regardless of which provider you chose.
-
-## How to disable network calls entirely
-
-- Use `ollama` and keep `OLLAMA_BASE_URL` on `localhost`. No traffic leaves the machine.
-- Or skip narration: `dora index` and `dora serve` work fine without an LLM. The walkthrough player just won't fetch narration; the source panel + graph still work.
-- Or skip embeddings too: `dora index --no-embed`. The index will still contain symbols, edges, and scores; semantic search is the only thing you lose.
-
-## Outbound counters
-
-`/status` exposes a running count of outbound LLM calls and the active provider id. The UI footer surfaces them. If you ever see the count tick up without your action, file a bug — that's a contract violation.
-
-## Telemetry
-
-There is none. Dora ships with no analytics, no crash reporting, no auto-update check.
-
-## Logs
-
-Server logging is off by default. If you turn it on for debugging (`logger: true` in `createServer`), Fastify logs request URLs and statuses to stdout; **request bodies are not logged**, so narration payloads stay out of logs unless you add a hook that prints them.
-
-## Embedding model download
-
-First `dora index` shows: model id, approximate size, source URL, destination on disk. You can decline; pass `--embed-model-path /path/to/file.onnx` to use a pre-fetched bundle, or `--no-embed` to skip the embedding model entirely.
-
-The download fetches model weights only — no telemetry handshake.
-
-## Removing all state
+To remove all of it:
 
 ```bash
-rm -rf <repo>/.dora       # per-repo index, prefs, cache
-rm -rf ~/.dora            # global model cache
-rm -rf ~/.config/dora     # global config
+rm -rf <repo>/.dora ~/.dora ~/.config/dora
 ```
-
-That is the whole footprint.

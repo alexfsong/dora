@@ -34,11 +34,11 @@ The CLI SHALL provide `dora walkthrough <symbol> [--depth N] [--format markdown|
 - **THEN** the command SHALL exit non-zero, list closest-matching symbol names, and suggest `dora index` if the index appears stale.
 
 ### Requirement: `dora explain` command
-The CLI SHALL provide `dora explain <symbol-or-path>` that prints an AI narration for the targeted span, subject to the same privacy preview as the UI.
+The CLI SHALL provide `dora explain <symbol-or-path>` that prints an AI narration for the targeted span.
 
-#### Scenario: First explain in session prompts preview
-- **WHEN** `dora explain` is run for the first time in a session
-- **THEN** the CLI SHALL show the outbound payload and prompt for confirmation before sending.
+#### Scenario: Explaining a symbol
+- **WHEN** `dora explain` is run for an indexed symbol
+- **THEN** the CLI SHALL print its narration without asking for confirmation.
 
 ### Requirement: Configuration file
 The CLI SHALL read configuration from `<repo>/.dora/config.yaml` if present, then `~/.config/dora/config.yaml`, with the per-repo file overriding the user-level file.

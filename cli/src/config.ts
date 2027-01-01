@@ -23,9 +23,6 @@ export interface DoraConfig {
     maxDepth: number;
     minImportance: number;
   };
-  privacy: {
-    rememberConsent: boolean;
-  };
 }
 
 export const DEFAULT_CONFIG: DoraConfig = {
@@ -34,7 +31,6 @@ export const DEFAULT_CONFIG: DoraConfig = {
   indexPath: ".dora/index.db",
   server: { host: "127.0.0.1", port: 0, openBrowser: true },
   walkthrough: { maxDepth: 8, minImportance: 0 },
-  privacy: { rememberConsent: false },
 };
 
 export interface ConfigSource {
@@ -73,21 +69,12 @@ function mergeWalkthrough(
   return { ...base, ...override };
 }
 
-function mergePrivacy(
-  base: DoraConfig["privacy"],
-  override: Partial<DoraConfig["privacy"]> | undefined
-): DoraConfig["privacy"] {
-  if (!override) return base;
-  return { ...base, ...override };
-}
-
 function merge(base: DoraConfig, ov: Partial<DoraConfig>): DoraConfig {
   return {
     ...base,
     ...ov,
     server: mergeServer(base.server, ov.server),
     walkthrough: mergeWalkthrough(base.walkthrough, ov.walkthrough),
-    privacy: mergePrivacy(base.privacy, ov.privacy),
   };
 }
 

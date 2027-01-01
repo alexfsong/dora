@@ -92,9 +92,6 @@ Every narration request includes: the file path, the exact span, immediate calle
 ### D8. LLM provider abstraction
 Default Anthropic Claude (Opus/Sonnet); allow swapping via a `LLMProvider` interface (OpenAI, local Ollama). Embeddings: default to a small open model (BGE-small or all-MiniLM via fastembed) so embedding never has to leave the host.
 
-### D9. Privacy preview
-Before any network call, the narration request is shown in dry-run form on first invocation per session: "About to send 220 lines from `auth/session.ts:14-87` to Anthropic. Continue?" with a toggleable "don't ask again" per repo.
-
 ## Risks / Trade-offs
 
 - [LSP startup time and flakiness — pyright/tsserver/gopls can be slow on cold start, especially on large repos] → Lazy-start per language; surface progress; allow tree-sitter-only fallback for the initial map with a "deeper analysis loading" badge.
@@ -125,7 +122,7 @@ Rollback: delete `.dora/` in a target repo; uninstall the CLI. No global state.
 ## Resolved Questions
 
 - **UI delivery**: Static bundle served by the CLI in user mode; Vite dev server enabled via `DORA_DEV=1` for contributors. Single binary feel preserved.
-- **Embedding model**: Download on first run to `~/.dora/models/`, with explicit consent prompt and size shown; `--embed-model-path` flag accepts a pre-fetched bundle for offline/air-gapped use. Avoids bloating CLI install and aligns with D9 privacy ethos.
+- **Embedding model**: Download on first run to `~/.dora/models/`, with explicit consent prompt and size shown; `--embed-model-path` flag accepts a pre-fetched bundle for offline/air-gapped use. Avoids bloating the CLI install.
 - **Multi-entry-point representation**: Not a single canonical form. The walkthrough engine emits one walkthrough per detected entry point; the UI offers multiple views over the resulting set (see D5a) so users pick the mental model that fits the question — flat list, adapter-rooted DAG, call graph, or module graph.
 - **Coverage / understanding metric**: Deferred. Will return alongside the quiz capability as an *understanding* metric that combines static edge-resolution coverage with comprehension-check performance. Not in v1 scope.
 
